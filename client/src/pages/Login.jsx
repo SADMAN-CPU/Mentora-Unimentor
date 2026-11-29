@@ -1,10 +1,11 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axiosClient from "../api/axiosClient";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const [form, setForm] = useState({
     email: "",
@@ -27,27 +28,16 @@ function Login() {
     setLoading(true);
 
     try {
-      const response = await axiosClient.post(
-        "/auth/login",
-        form
-      );
-
-      // Save JWT for development
-      sessionStorage.setItem(
-        "mentora_token",
-        response.data.token
-      );
-
-      // Go to dashboard
-      navigate("/dashboard");
-
+      await login(form.email, form.password);
+      navigate("/dashboard", { replace: true });
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Login failed. Please try again."
+    setError(
+      err.response?.data?.message ||
+      err.message ||
+      "Login failed. Please try again."
       );
     } finally {
-      setLoading(false);
+    setLoading(false);
     }
   };
 

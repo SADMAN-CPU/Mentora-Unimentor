@@ -3,41 +3,40 @@ const mongoose = require("mongoose");
 
 const verificationSchema = new mongoose.Schema(
   {
-    // User requesting verification
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
-      unique: true
-    },
-
-    // Type of verification document
-    documentType: {
-      type: String,
-      enum: ["graduation_record", "company_id"],
+      unique: true,
       required: true
     },
 
-    // Private storage reference for the document
+    documentType: {
+      type: String,
+      enum: [
+        "student_id",
+        "graduation_record",
+        "company_id"
+      ],
+      required: true
+    },
+
     documentPath: {
       type: String,
       required: true
     },
 
-    // Verification status
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],
       default: "pending"
     },
 
-    // Admin feedback
     adminNote: {
       type: String,
-      default: ""
+      default: "",
+      maxlength: 500
     },
 
-    // Admin who reviewed the request
     reviewedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -49,8 +48,13 @@ const verificationSchema = new mongoose.Schema(
       default: null
     }
   },
-  { timestamps: true }
+  {
+    timestamps: true
+  }
 );
+
+// One verification record per user.
+// Rejected users must reuse their existing record when resubmitting.
 
 module.exports = mongoose.model(
   "Verification",

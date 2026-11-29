@@ -1,8 +1,11 @@
+
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-// Blocks pages for logged-out users and (optionally) wrong roles
-const ProtectedRoute = ({ allowedRoles }) => {
+const ProtectedRoute = ({
+  allowedRoles,
+  requireVerified = false
+}) => {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -11,11 +14,24 @@ const ProtectedRoute = ({ allowedRoles }) => {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+  if (
+    allowedRoles &&
+    !allowedRoles.includes(user.role)
+  ) {
     return <Navigate to="/dashboard" replace />;
+  }
+
+  if (requireVerified && !user.verified) {
+    return <Navigate to="/mentor-verification" replace />;
   }
 
   return <Outlet />;

@@ -1,5 +1,5 @@
 const MentorProfile = require("../models/MentorProfile");
-const { validateCareerJourney } = require("../utils/careerJourney");
+const { validateCareerJourney } = require("../scripts/careerJourney");
 
 // Allowed mentor roles
 const mentorRoles = [
@@ -252,7 +252,6 @@ const getAlumniCareerJourneys = async (req, res) => {
         expertise: profile.expertise,
         careerJourney: profile.careerJourney
       }))
-      // Verified alumni first
       .sort((a, b) => Number(b.verified) - Number(a.verified));
 
     return res.status(200).json({

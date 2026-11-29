@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
@@ -7,10 +8,6 @@ function Dashboard() {
 
   const [user, setUser] = useState(null);
   const [error, setError] = useState("");
-
-  // ==================================
-  // FETCH LOGGED-IN USER PROFILE
-  // ==================================
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -23,49 +20,34 @@ function Dashboard() {
 
       try {
         const response = await axiosClient.get("/auth/me");
-
         setUser(response.data.user);
-
       } catch (err) {
         console.error("Dashboard Error:", err);
 
-        setError("Unable to load profile. Please login again.");
-
         sessionStorage.removeItem("mentora_token");
+        setError("Unable to load profile. Please login again.");
       }
     };
 
     fetchProfile();
   }, [navigate]);
 
-  // ==================================
-  // LOGOUT FUNCTION
-  // ==================================
-
   const handleLogout = () => {
     sessionStorage.removeItem("mentora_token");
     navigate("/login", { replace: true });
   };
-
-  // ==================================
-  // ERROR MESSAGE
-  // ==================================
 
   if (error) {
     return (
       <div className="auth-card">
         <p className="error">{error}</p>
 
-        <button onClick={handleLogout}>
+        <button type="button" onClick={handleLogout}>
           Go to Login
         </button>
       </div>
     );
   }
-
-  // ==================================
-  // LOADING STATE
-  // ==================================
 
   if (!user) {
     return (
@@ -74,10 +56,6 @@ function Dashboard() {
       </p>
     );
   }
-
-  // ==================================
-  // CHECK USER ROLE
-  // ==================================
 
   const isJuniorStudent = user.role === "Junior Student";
 
@@ -89,13 +67,8 @@ function Dashboard() {
 
   const isAdmin = user.role === "Admin";
 
-  // ==================================
-  // DASHBOARD
-  // ==================================
-
   return (
     <div className="auth-card">
-
       <h1>Mentora Dashboard</h1>
 
       <h2>Welcome, {user.name}!</h2>
@@ -109,44 +82,88 @@ function Dashboard() {
       </p>
 
       <p>
-        <strong>Department:</strong> {user.department}
+        <strong>Department:</strong>{" "}
+        {user.department || "Not provided"}
       </p>
 
-      <p>
-        <strong>Verification:</strong>{" "}
-        {user.verified ? "Verified" : "Not Verified"}
-      </p>
-
-      {/* ==================================
-          JUNIOR STUDENT PROFILE
-      ================================== */}
-
-      {isJuniorStudent && (
-        <button
-          type="button"
-          onClick={() => navigate("/student-profile")}
-        >
-          Edit Student Profile
-        </button>
-      )}
-
-      {/* ==================================
-          MENTOR PROFILE
-      ================================== */}
-
+      {/* MENTOR VERIFICATION STATUS */}
       {isMentor && (
-        <button
-          type="button"
-          onClick={() => navigate("/mentor-profile")}
-        >
-          Edit Mentor Profile
-        </button>
+        <p>
+          <strong>Verification:</strong>{" "}
+          {user.verified ? "Verified" : "Not Verified"}
+        </p>
       )}
 
-      {/* ==================================
-          ALUMNI CAREER JOURNEYS
-      ================================== */}
+      {/* JUNIOR STUDENT DASHBOARD */}
+      {isJuniorStudent && (
+        <>
+          <h3>Mentee Dashboard</h3>
 
+          <button
+            type="button"
+            onClick={() => navigate("/student-profile")}
+          >
+            Edit Student Profile
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/find-mentor")}
+          >
+            Find Mentor
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/my-requests")}
+          >
+            My Requests
+          </button>
+        </>
+      )}
+
+      {/* MENTOR DASHBOARD */}
+      {isMentor && (
+        <>
+          <h3>Mentor Dashboard</h3>
+
+          <button
+            type="button"
+            onClick={() => navigate("/mentor-profile")}
+          >
+            Edit Mentor Profile
+          </button>
+
+          {/* UNVERIFIED MENTOR */}
+          {!user.verified && (
+            <>
+              <p>
+                Your mentor account is not verified yet.
+                Please complete the verification process.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => navigate("/mentor-verification")}
+              >
+                Submit Verification Document
+              </button>
+            </>
+          )}
+
+          {/* VERIFIED MENTOR */}
+          {user.verified && (
+            <button
+              type="button"
+              onClick={() => navigate("/mentor-requests")}
+            >
+              Incoming Requests
+            </button>
+          )}
+        </>
+      )}
+
+      {/* ALUMNI CAREER JOURNEYS */}
       {!isAdmin && (
         <button
           type="button"
@@ -156,29 +173,27 @@ function Dashboard() {
         </button>
       )}
 
-      {/* ==================================
-          ADMIN DASHBOARD
-          Future implementation
-      ================================== */}
-
+      {/* ADMIN DASHBOARD */}
       {isAdmin && (
-        <p>
-          Admin account detected.
-          Verification management will be available soon.
-        </p>
+        <>
+          <h3>Admin Dashboard</h3>
+
+          <button
+            type="button"
+            onClick={() => navigate("/admin/verifications")}
+          >
+            Manage Mentor Verifications
+          </button>
+        </>
       )}
 
-      {/* ==================================
-          LOGOUT BUTTON
-      ================================== */}
-
+      {/* LOGOUT */}
       <button
         type="button"
         onClick={handleLogout}
       >
         Logout
       </button>
-
     </div>
   );
 }

@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter,
   Routes,
@@ -5,39 +6,129 @@ import {
   Navigate
 } from "react-router-dom";
 
+import { MENTOR_ROLES } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import StudentProfile from "./pages/StudentProfile";
 import MentorProfile from "./pages/MentorProfile";
+import FindMentor from "./pages/FindMentor";
+import MyRequests from "./pages/MyRequests";
+import MentorRequests from "./pages/MentorRequests";
 import AlumniJourneys from "./pages/AlumniJourneys";
+import AdminVerification from "./pages/AdminVerification";
+import MentorVerification from "./pages/MentorVerification";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+
+        {/* Default Route */}
+
         <Route
           path="/"
           element={<Navigate to="/register" replace />}
         />
 
+        {/* Public Routes */}
+
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+
+        {/* Authenticated Users */}
+
+        <Route element={<ProtectedRoute />}>
+          <Route
+            path="/dashboard"
+            element={<Dashboard />}
+          />
+
+          <Route
+            path="/alumni"
+            element={<AlumniJourneys />}
+          />
+        </Route>
+
+        {/* Junior Student - Mentee */}
 
         <Route
-          path="/student-profile"
-          element={<StudentProfile />}
-        />
+          element={
+            <ProtectedRoute allowedRoles={["Junior Student"]} />
+          }
+        >
+          <Route
+            path="/student-profile"
+            element={<StudentProfile />}
+          />
+
+          <Route
+            path="/find-mentor"
+            element={<FindMentor />}
+          />
+
+          <Route
+            path="/my-requests"
+            element={<MyRequests />}
+          />
+        </Route>
+
+        {/* Mentor Routes */}
 
         <Route
-          path="/mentor-profile"
-          element={<MentorProfile />}
-        />
+          element={
+            <ProtectedRoute allowedRoles={MENTOR_ROLES} />
+          }
+        >
+          <Route
+            path="/mentor-profile"
+            element={<MentorProfile />}
+          />
+
+          {/* Verification must be accessible to unverified mentors */}
+
+          <Route
+            path="/mentor-verification"
+            element={<MentorVerification />}
+          />
+        </Route>
+
+        {/* Verified Mentor Only */}
 
         <Route
-          path="/alumni"
-          element={<AlumniJourneys />}
+          element={
+            <ProtectedRoute
+              allowedRoles={MENTOR_ROLES}
+              requireVerified
+            />
+          }
+        >
+          <Route
+            path="/mentor-requests"
+            element={<MentorRequests />}
+          />
+        </Route>
+
+        {/* Admin */}
+
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["Admin"]} />
+          }
+        >
+          <Route
+            path="/admin/verifications"
+            element={<AdminVerification />}
+          />
+        </Route>
+
+        {/* Unknown Routes */}
+
+        <Route
+          path="*"
+          element={<Navigate to="/dashboard" replace />}
         />
 
       </Routes>

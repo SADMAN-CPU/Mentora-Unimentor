@@ -7,6 +7,7 @@ const authRoutes = require("./routes/authRoutes");
 const mentorRoutes = require("./routes/mentorRoutes");
 const verificationRoutes = require("./routes/verificationRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const mentorshipRequestRoutes = require("./routes/mentorshipRequestRoutes");
 
 const app = express();
 
@@ -17,6 +18,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/mentor", mentorRoutes);
 app.use("/api/verification", verificationRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/mentorship-requests",mentorshipRequestRoutes);
 
 app.get("/", (req, res) => {
   res.send("Mentora Server Running");
@@ -40,7 +42,7 @@ app.use((err, req, res, next) => {
 const startServer = async () => {
   await connectDB();
 
-  const PORT = process.env.PORT || 5000;
+  const PORT = process.env.PORT || 5050;;
 
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);

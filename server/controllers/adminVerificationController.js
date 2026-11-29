@@ -1,14 +1,18 @@
+
 const mongoose = require("mongoose");
 const path = require("path");
 const fs = require("fs/promises");
 const Verification = require("../models/Verification");
 const User = require("../models/User");
 
- 
+const MENTOR_ROLES = [
+  "Senior Student",
+  "Alumni",
+  "Industry Expert"
+];
 
 const getPendingVerifications = async (req, res) => {
   try {
-    // Find all pending verification requests
     const verifications = await Verification.find({
       status: "pending"
     })
@@ -16,13 +20,11 @@ const getPendingVerifications = async (req, res) => {
       .populate("userId", "name email role")
       .sort({ createdAt: -1 });
 
-    // Send response
     return res.status(200).json({
       message: "Pending verification requests fetched successfully",
       count: verifications.length,
       verifications
     });
-
   } catch (error) {
     console.error("Admin Verification Error:", error);
 
@@ -32,21 +34,16 @@ const getPendingVerifications = async (req, res) => {
   }
 };
 
-
-  
-
 const getVerificationDocument = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Validate verification ID
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         message: "Invalid verification ID"
       });
     }
 
-    // Find verification request
     const verification = await Verification.findById(id);
 
     if (!verification) {
@@ -55,7 +52,6 @@ const getVerificationDocument = async (req, res) => {
       });
     }
 
-    // Define permitted private directory
     const privateDirectory = path.resolve(
       __dirname,
       "..",
@@ -63,21 +59,21 @@ const getVerificationDocument = async (req, res) => {
       "verification"
     );
 
-    const documentPath = path.resolve(
-      verification.documentPath
-    );
+    const documentPath = path.resolve(verification.documentPath);
+    const relativePath = path.relative(privateDirectory, documentPath);
 
-    // Prevent access to files outside private directory
-    if (path.dirname(documentPath) !== privateDirectory) {
+    if (
+      !relativePath ||
+      relativePath.startsWith("..") ||
+      path.isAbsolute(relativePath)
+    ) {
       return res.status(403).json({
         message: "Invalid document location"
       });
     }
 
-    // Check file exists
     await fs.access(documentPath);
 
-    // Download document securely
     const extension = path.extname(documentPath);
 
     return res.download(
@@ -95,28 +91,24 @@ const getVerificationDocument = async (req, res) => {
         }
       }
     );
-
   } catch (error) {
     console.error("Verification Document Error:", error);
 
     if (!res.headersSent) {
-      return res.status(
-        error.code === "ENOENT" ? 404 : 500
-      ).json({
+      return res.status(error.code === "ENOENT" ? 404 : 500).json({
         message: "Unable to retrieve document"
       });
     }
   }
 };
 
- 
-
 const approveVerification = async (req, res) => {
+  let session;
+
   try {
     const { id } = req.params;
     const { adminNote = "" } = req.body || {};
 
-    // Validate verification ID
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         message: "Invalid verification ID"
@@ -132,13 +124,12 @@ const approveVerification = async (req, res) => {
       });
     }
 
+    session = await mongoose.startSession();
+
     let approvedVerification;
 
-    // Update Verification and User together
-    await mongoose.connection.transaction(async (session) => {
-
-      const verification = await Verification.findById(id)
-        .session(session);
+    await session.withTransaction(async () => {
+      const verification = await Verification.findById(id).session(session);
 
       if (!verification) {
         const error = new Error("Verification request not found");
@@ -146,34 +137,37 @@ const approveVerification = async (req, res) => {
         throw error;
       }
 
-      // Only pending requests can be approved
       if (verification.status !== "pending") {
         const error = new Error("Request already reviewed");
         error.status = 409;
         throw error;
       }
 
-      // Update verification
+      const user = await User.findById(verification.userId).session(session);
+
+      if (!user) {
+        const error = new Error("User account not found");
+        error.status = 404;
+        throw error;
+      }
+
+      if (!MENTOR_ROLES.includes(user.role)) {
+        const error = new Error(
+          "This user role is not eligible for mentor verification"
+        );
+        error.status = 400;
+        throw error;
+      }
+
+      user.verified = true;
+      await user.save({ session });
+
       verification.status = "approved";
       verification.adminNote = adminNote.trim();
       verification.reviewedBy = req.user._id;
       verification.reviewedAt = new Date();
 
       await verification.save({ session });
-
-      // Update mentor verified status
-      const user = await User.findOneAndUpdate(
-        {
-          _id: verification.userId,
-          role: { $in: ["Alumni", "Industry Expert"] }
-        },
-        { $set: { verified: true } },
-        { new: true, session }
-      );
-
-      if (!user) {
-        throw new Error("Eligible mentor account not found");
-      }
 
       approvedVerification = verification;
     });
@@ -187,7 +181,6 @@ const approveVerification = async (req, res) => {
         reviewedAt: approvedVerification.reviewedAt
       }
     });
-
   } catch (error) {
     console.error("Approval Error:", error);
 
@@ -196,24 +189,24 @@ const approveVerification = async (req, res) => {
         ? error.message
         : "Failed to approve verification"
     });
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };
-
- 
 
 const rejectVerification = async (req, res) => {
   try {
     const { id } = req.params;
     const { adminNote } = req.body || {};
 
-    // Check valid verification ID
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         message: "Invalid verification ID"
       });
     }
 
-    // Admin must provide a rejection reason
     if (
       typeof adminNote !== "string" ||
       !adminNote.trim() ||
@@ -224,7 +217,6 @@ const rejectVerification = async (req, res) => {
       });
     }
 
-    // Only pending requests can be rejected
     const verification = await Verification.findOneAndUpdate(
       {
         _id: id,
@@ -263,7 +255,6 @@ const rejectVerification = async (req, res) => {
         reviewedAt: verification.reviewedAt
       }
     });
-
   } catch (error) {
     console.error("Rejection Error:", error);
 

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import axiosClient, { getErrorMessage } from "../api/axiosClient";
 
@@ -6,49 +7,107 @@ const AdminVerification = () => {
   const [notes, setNotes] = useState({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
-  const [status, setStatus] = useState({ type: "", message: "" });
+  const [documentBusyId, setDocumentBusyId] = useState(null);
+  const [status, setStatus] = useState({
+    type: "",
+    message: ""
+  });
 
-  // GET /api/admin/verifications
   useEffect(() => {
-    axiosClient
-      .get("/admin/verifications")
-      .then(({ data }) => setVerifications(data.verifications))
-      .catch((err) =>
-        setStatus({
-          type: "error",
-          message: getErrorMessage(err, "Failed to load requests")
-        })
-      )
-      .finally(() => setLoading(false));
+    let isMounted = true;
+
+    const fetchVerifications = async () => {
+      try {
+        const { data } = await axiosClient.get("/admin/verifications");
+
+        if (isMounted) {
+          setVerifications(data.verifications || []);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setStatus({
+            type: "error",
+            message: getErrorMessage(err, "Failed to load requests")
+          });
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchVerifications();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  // GET /api/admin/verifications/:id/document (needs auth header, so fetch as blob)
   const viewDocument = async (id) => {
+    setDocumentBusyId(id);
+
     try {
       const { data } = await axiosClient.get(
         `/admin/verifications/${id}/document`,
-        { responseType: "blob" }
+        {
+          responseType: "blob"
+        }
       );
 
       const url = URL.createObjectURL(data);
-      window.open(url, "_blank", "noopener");
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch {
-      setStatus({ type: "error", message: "Unable to open document" });
+      const newWindow = window.open(url, "_blank");
+
+      if (!newWindow) {
+        URL.revokeObjectURL(url);
+
+        setStatus({
+          type: "error",
+          message: "Please allow pop-ups to view the document"
+        });
+
+        return;
+      }
+
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 60000);
+
+    } catch (err) {
+      setStatus({
+        type: "error",
+        message: getErrorMessage(err, "Unable to open document")
+      });
+    } finally {
+      setDocumentBusyId(null);
     }
   };
 
-  // PATCH /api/admin/verifications/:id/approve | reject
   const review = async (id, action) => {
     const adminNote = (notes[id] || "").trim();
 
     if (action === "reject" && !adminNote) {
-      setStatus({ type: "error", message: "A rejection reason is required" });
+      setStatus({
+        type: "error",
+        message: "A rejection reason is required"
+      });
+      return;
+    }
+
+    if (adminNote.length > 500) {
+      setStatus({
+        type: "error",
+        message: "Admin note cannot exceed 500 characters"
+      });
       return;
     }
 
     setBusyId(id);
-    setStatus({ type: "", message: "" });
+
+    setStatus({
+      type: "",
+      message: ""
+    });
 
     try {
       const { data } = await axiosClient.patch(
@@ -56,8 +115,21 @@ const AdminVerification = () => {
         { adminNote }
       );
 
-      setVerifications((list) => list.filter((v) => v._id !== id));
-      setStatus({ type: "success", message: data.message });
+      setVerifications((list) =>
+        list.filter((verification) => verification._id !== id)
+      );
+
+      setNotes((previous) => {
+        const updated = { ...previous };
+        delete updated[id];
+        return updated;
+      });
+
+      setStatus({
+        type: "success",
+        message: data.message || `Request ${action}d successfully`
+      });
+
     } catch (err) {
       setStatus({
         type: "error",
@@ -68,18 +140,24 @@ const AdminVerification = () => {
     }
   };
 
-  if (loading) return <div className="page-loading">Loading...</div>;
+  if (loading) {
+    return <div className="page-loading">Loading...</div>;
+  }
 
   return (
     <div className="page">
       <h1>Pending Verifications</h1>
 
       {status.message && (
-        <div className={`alert alert-${status.type}`}>{status.message}</div>
+        <div className={`alert alert-${status.type}`}>
+          {status.message}
+        </div>
       )}
 
       {verifications.length === 0 ? (
-        <div className="card muted">No pending verification requests.</div>
+        <div className="card muted">
+          No pending verification requests.
+        </div>
       ) : (
         verifications.map((v) => (
           <div className="card" key={v._id}>
@@ -97,7 +175,11 @@ const AdminVerification = () => {
               <dd>{v.documentType}</dd>
 
               <dt>Submitted</dt>
-              <dd>{new Date(v.createdAt).toLocaleString()}</dd>
+              <dd>
+                {v.createdAt
+                  ? new Date(v.createdAt).toLocaleString()
+                  : "—"}
+              </dd>
             </dl>
 
             <textarea
@@ -105,26 +187,46 @@ const AdminVerification = () => {
               maxLength={500}
               placeholder="Admin note (required for rejection)"
               value={notes[v._id] || ""}
-              onChange={(e) => setNotes({ ...notes, [v._id]: e.target.value })}
+              onChange={(e) =>
+                setNotes((previous) => ({
+                  ...previous,
+                  [v._id]: e.target.value
+                }))
+              }
+              disabled={busyId === v._id}
             />
 
             <div className="actions">
-              <button className="btn btn-outline" onClick={() => viewDocument(v._id)}>
-                View Document
-              </button>
               <button
+                type="button"
+                className="btn btn-outline"
+                disabled={
+                  busyId === v._id ||
+                  documentBusyId === v._id
+                }
+                onClick={() => viewDocument(v._id)}
+              >
+                {documentBusyId === v._id
+                  ? "Opening..."
+                  : "View Document"}
+              </button>
+
+              <button
+                type="button"
                 className="btn btn-success"
                 disabled={busyId === v._id}
                 onClick={() => review(v._id, "approve")}
               >
-                Approve
+                {busyId === v._id ? "Processing..." : "Approve"}
               </button>
+
               <button
+                type="button"
                 className="btn btn-danger"
                 disabled={busyId === v._id}
                 onClick={() => review(v._id, "reject")}
               >
-                Reject
+                {busyId === v._id ? "Processing..." : "Reject"}
               </button>
             </div>
           </div>

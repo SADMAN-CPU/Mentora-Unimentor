@@ -1,60 +1,95 @@
-/* eslint-disable react-refresh/only-export-components */
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState
+} from "react";
+
 import axiosClient from "../api/axiosClient";
 
 const AuthContext = createContext(null);
 
-export const MENTOR_ROLES = ["Senior Student", "Alumni", "Industry Expert"];
+export const MENTOR_ROLES = [
+  "Senior Student",
+  "Alumni",
+  "Industry Expert"
+];
+
+export const MENTEE_ROLES = [
+  "Junior Student"
+];
+
+export const ADMIN_ROLES = [
+  "Admin"
+];
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(
-    () => Boolean(localStorage.getItem("token"))
-  );
+  const [loading, setLoading] = useState(true);
 
-  // Clear session
   const logout = useCallback(() => {
-    localStorage.removeItem("token");
+    sessionStorage.removeItem("mentora_token");
     setUser(null);
   }, []);
 
-  // Load the logged-in user from GET /api/auth/me
   const refreshUser = useCallback(async () => {
     try {
       const { data } = await axiosClient.get("/auth/me");
+
       setUser(data.user);
       return data.user;
-    } catch {
+    } catch (error) {
+      console.error("Refresh User Error:", error);
       logout();
       return null;
     }
   }, [logout]);
 
-  // Restore session on page load
   useEffect(() => {
-    if (!localStorage.getItem("token")) return;
+    const restoreSession = async () => {
+      const token = sessionStorage.getItem("mentora_token");
 
-    axiosClient
-      .get("/auth/me")
-      .then(({ data }) => setUser(data.user))
-      .catch(() => localStorage.removeItem("token"))
-      .finally(() => setLoading(false));
-  }, []);
+      if (!token) {
+        setLoading(false);
+        return;
+      }
 
-  // POST /api/auth/login, then load full profile
+      await refreshUser();
+      setLoading(false);
+    };
+
+    restoreSession();
+  }, [refreshUser]);
+
   const login = async (email, password) => {
     const { data } = await axiosClient.post("/auth/login", {
       email,
       password
     });
 
-    localStorage.setItem("token", data.token);
-    return refreshUser();
+    if (!data.token) {
+      throw new Error("Login token not received");
+    }
+
+    sessionStorage.setItem("mentora_token", data.token);
+
+    const loggedInUser = await refreshUser();
+
+    if (!loggedInUser) {
+      throw new Error("Unable to load user profile");
+    }
+
+    return loggedInUser;
   };
 
-  // POST /api/auth/register
   const register = async (formData) => {
-    const { data } = await axiosClient.post("/auth/register", formData);
+    const { data } = await axiosClient.post(
+      "/auth/register",
+      formData
+    );
+
     return data;
   };
 
@@ -80,7 +115,9 @@ export const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
+    throw new Error(
+      "useAuth must be used inside AuthProvider"
+    );
   }
 
   return context;
