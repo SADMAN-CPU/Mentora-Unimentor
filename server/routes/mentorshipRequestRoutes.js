@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -8,7 +9,8 @@ const {
   getReceivedRequests,
   acceptRequest,
   declineRequest,
-  suggestMentor
+  suggestMentor,
+  forwardRequest
 } = require("../controllers/mentorshipRequestController");
 
 const authMiddleware = require("../middleware/authMiddleware");
@@ -22,10 +24,10 @@ router.get("/mentors", getMentors);
 // Junior routes
 router.post("/", sendRequest);
 router.get("/my", getMyRequests);
+router.post("/:id/forward", forwardRequest);
 
 // Mentor routes
 router.get("/received", getReceivedRequests);
-
 router.put("/:id/accept", acceptRequest);
 router.put("/:id/decline", declineRequest);
 router.put("/:id/suggest", suggestMentor);

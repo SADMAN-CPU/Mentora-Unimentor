@@ -21,25 +21,28 @@ import AlumniJourneys from "./pages/AlumniJourneys";
 import AdminVerification from "./pages/AdminVerification";
 import MentorVerification from "./pages/MentorVerification";
 
+// New Session Booking Pages
+import BookSession from "./pages/BookSession";
+import MySessions from "./pages/MySessions";
+import MentorAvailability from "./pages/MentorAvailability";
+import MentorSessions from "./pages/MentorSessions";
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
 
         {/* Default Route */}
-
         <Route
           path="/"
           element={<Navigate to="/register" replace />}
         />
 
         {/* Public Routes */}
-
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
 
         {/* Authenticated Users */}
-
         <Route element={<ProtectedRoute />}>
           <Route
             path="/dashboard"
@@ -53,7 +56,6 @@ function App() {
         </Route>
 
         {/* Junior Student - Mentee */}
-
         <Route
           element={
             <ProtectedRoute allowedRoles={["Junior Student"]} />
@@ -73,10 +75,20 @@ function App() {
             path="/my-requests"
             element={<MyRequests />}
           />
+
+          {/* New Session Booking Routes */}
+          <Route
+            path="/book-session"
+            element={<BookSession />}
+          />
+
+          <Route
+            path="/my-sessions"
+            element={<MySessions />}
+          />
         </Route>
 
         {/* Mentor Routes */}
-
         <Route
           element={
             <ProtectedRoute allowedRoles={MENTOR_ROLES} />
@@ -87,8 +99,7 @@ function App() {
             element={<MentorProfile />}
           />
 
-          {/* Verification must be accessible to unverified mentors */}
-
+          {/* Unverified mentors can access verification */}
           <Route
             path="/mentor-verification"
             element={<MentorVerification />}
@@ -96,7 +107,6 @@ function App() {
         </Route>
 
         {/* Verified Mentor Only */}
-
         <Route
           element={
             <ProtectedRoute
@@ -109,10 +119,20 @@ function App() {
             path="/mentor-requests"
             element={<MentorRequests />}
           />
+
+          {/* New Session Booking Routes */}
+          <Route
+            path="/mentor-availability"
+            element={<MentorAvailability />}
+          />
+
+          <Route
+            path="/mentor-sessions"
+            element={<MentorSessions />}
+          />
         </Route>
 
         {/* Admin */}
-
         <Route
           element={
             <ProtectedRoute allowedRoles={["Admin"]} />
@@ -125,7 +145,6 @@ function App() {
         </Route>
 
         {/* Unknown Routes */}
-
         <Route
           path="*"
           element={<Navigate to="/dashboard" replace />}

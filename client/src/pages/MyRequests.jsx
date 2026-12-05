@@ -38,13 +38,12 @@ function MyRequests() {
     try {
       await axiosClient.post(
         "/mentorship-requests",
-        {
-          mentor: request.suggestedMentor._id,
-          reason: request.reason,
-          goalStatement: request.goalStatement
-        }
-      );
-
+    {
+      mentor: request.suggestedMentor._id,
+      reason: request.reason,
+      goalStatement: request.goalStatement
+    }
+  );
       setMessage("New mentorship request sent to suggested mentor!");
 
       await fetchRequests();

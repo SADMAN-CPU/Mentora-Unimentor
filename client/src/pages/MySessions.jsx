@@ -1,0 +1,127 @@
+
+import { useEffect, useState } from "react";
+import axiosClient, { getErrorMessage } from "../api/axiosClient";
+
+function MySessions() {
+  const [sessions, setSessions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    fetchSessions();
+  }, []);
+
+  const fetchSessions = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const { data } = await axiosClient.get(
+        "/sessions/my-bookings"
+      );
+
+      setSessions(data.sessions || data.bookings || []);
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to load sessions"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const cancelSession = async (sessionId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel this session?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await axiosClient.put(
+        `/sessions/${sessionId}/cancel`
+      );
+
+      setMessage("Session cancelled successfully.");
+      setError("");
+
+      await fetchSessions();
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to cancel session"));
+    }
+  };
+
+  if (loading) return <p>Loading your sessions...</p>;
+
+  return (
+    <div className="container">
+      <h2>My Mentorship Sessions</h2>
+
+      {message && <p style={{ color: "green" }}>{message}</p>}
+      {error && <p style={{ color: "red" }}>{error}</p>}
+
+      {sessions.length === 0 ? (
+        <p>You have no booked sessions yet.</p>
+      ) : (
+        sessions.map((session) => (
+          <div
+            key={session._id}
+            style={{
+              border: "1px solid #ddd",
+              borderRadius: "10px",
+              padding: "18px",
+              marginBottom: "15px"
+            }}
+          >
+            <h3>
+              Mentor: {session.mentor?.name || "Mentor"}
+            </h3>
+
+            <p>
+              Date:{" "}
+              {new Date(session.sessionDate || session.date)
+                .toLocaleDateString()}
+            </p>
+
+            <p>
+              Time: {session.startTime} - {session.endTime}
+            </p>
+
+            <p>
+              Status: <strong>{session.status}</strong>
+            </p>
+
+            {session.meetingLink && (
+              <p>
+                <a
+                  href={session.meetingLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Join Online Meeting
+                </a>
+              </p>
+            )}
+
+            {session.status === "confirmed" && (
+              <button
+                onClick={() => cancelSession(session._id)}
+                style={{
+                  background: "#dc2626",
+                  color: "white",
+                  padding: "8px 14px",
+                  border: "none",
+                  borderRadius: "5px",
+                  cursor: "pointer"
+                }}
+              >
+                Cancel Session
+              </button>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+export default MySessions;
