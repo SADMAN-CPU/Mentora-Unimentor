@@ -1,21 +1,17 @@
-
 const User = require("../models/User");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
- 
 const registerUser = async (req, res) => {
   try {
     const { name, email, password, role, department } = req.body;
 
-    // Check required fields
     if (!name || !email || !password || !role) {
       return res.status(400).json({
         message: "Please fill all required fields"
       });
     }
 
-    // Validate input types
     if (
       typeof name !== "string" ||
       typeof email !== "string" ||
@@ -27,7 +23,6 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // Allowed registration roles
     const allowedRoles = [
       "Junior Student",
       "Senior Student",
@@ -41,24 +36,20 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // Password validation
     if (password.length < 8) {
       return res.status(400).json({
         message: "Password must be at least 8 characters"
       });
     }
 
-    // Normalize email
     const normalizedEmail = email.toLowerCase().trim();
 
-    // Email validation
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return res.status(400).json({
         message: "Invalid email address"
       });
     }
 
-    // Check if user already exists
     const existingUser = await User.findOne({
       email: normalizedEmail
     });
@@ -69,10 +60,8 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create new user
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
@@ -81,7 +70,6 @@ const registerUser = async (req, res) => {
       department
     });
 
-    // Registration successful
     return res.status(201).json({
       message: "Registration successful",
       user: {
@@ -108,20 +96,17 @@ const registerUser = async (req, res) => {
   }
 };
 
- 
 
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check required fields
     if (!email || !password) {
       return res.status(400).json({
         message: "Email and password are required"
       });
     }
 
-    // Validate input types
     if (
       typeof email !== "string" ||
       typeof password !== "string"
@@ -131,7 +116,6 @@ const loginUser = async (req, res) => {
       });
     }
 
-    // Find user in MongoDB
     const user = await User.findOne({
       email: email.toLowerCase().trim()
     });
@@ -142,7 +126,6 @@ const loginUser = async (req, res) => {
       });
     }
 
-    // Compare entered password with hashed password
     const isMatch = await bcrypt.compare(
       password,
       user.password
@@ -154,14 +137,12 @@ const loginUser = async (req, res) => {
       });
     }
 
-    // Generate JWT token
     const token = jwt.sign(
       { userId: user._id.toString() },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
 
-    // Login successful
     return res.status(200).json({
       message: "Login successful",
       token,

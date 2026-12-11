@@ -22,6 +22,7 @@ const createMentorProfile = async (req, res) => {
       skills = [],
       company = "",
       expertise = "",
+      careerTrack = "",
       weeklyAvailability = [],
       careerJourney = []
     } = req.body;
@@ -38,7 +39,8 @@ const createMentorProfile = async (req, res) => {
       !Array.isArray(weeklyAvailability) ||
       !Array.isArray(careerJourney) ||
       typeof company !== "string" ||
-      typeof expertise !== "string"
+      typeof expertise !== "string" ||
+      typeof careerTrack !== "string"
     ) {
       return res.status(400).json({
         message: "Invalid mentor profile information"
@@ -83,6 +85,7 @@ const createMentorProfile = async (req, res) => {
       skills,
       company,
       expertise,
+      careerTrack: careerTrack.trim(),
       weeklyAvailability,
       careerJourney: journeyEntries
     });
@@ -116,6 +119,7 @@ const createMentorProfile = async (req, res) => {
   }
 };
 
+
 const getMyMentorProfile = async (req, res) => {
   try {
     const profile = await MentorProfile.findOne({
@@ -142,6 +146,7 @@ const getMyMentorProfile = async (req, res) => {
   }
 };
 
+
 const updateMentorProfile = async (req, res) => {
   try {
     if (!mentorRoles.includes(req.user.role)) {
@@ -156,6 +161,7 @@ const updateMentorProfile = async (req, res) => {
       "skills",
       "company",
       "expertise",
+      "careerTrack",
       "weeklyAvailability"
     ];
 
@@ -169,6 +175,17 @@ const updateMentorProfile = async (req, res) => {
       if (req.body[field] !== undefined) {
         updates[field] = req.body[field];
       }
+    }
+
+    // Validate career track
+    if (updates.careerTrack !== undefined) {
+      if (typeof updates.careerTrack !== "string") {
+        return res.status(400).json({
+          message: "Career track must be a string"
+        });
+      }
+
+      updates.careerTrack = updates.careerTrack.trim();
     }
 
     // Validate and clean the career journey before saving
@@ -226,6 +243,7 @@ const updateMentorProfile = async (req, res) => {
   }
 };
 
+
 // Students can read alumni career journeys (no email or private data)
 const getAlumniCareerJourneys = async (req, res) => {
   try {
@@ -268,6 +286,7 @@ const getAlumniCareerJourneys = async (req, res) => {
     });
   }
 };
+
 
 module.exports = {
   createMentorProfile,

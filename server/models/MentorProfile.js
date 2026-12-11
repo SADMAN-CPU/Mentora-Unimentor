@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 // ========================================
@@ -90,6 +89,14 @@ const mentorProfileSchema = new mongoose.Schema(
       type: String,
       default: "",
       trim: true
+    },
+
+    // Career track used for mentor discovery and filtering
+    careerTrack: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 100
     },
 
     // Weekly mentoring availability

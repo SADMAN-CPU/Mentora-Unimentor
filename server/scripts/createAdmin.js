@@ -1,13 +1,11 @@
-
 require("dotenv").config();
 
 const mongoose = require("mongoose");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 
 const User = require("../models/User");
 const connectDB = require("../config/db");
 
-// Create first Admin account
 const createAdmin = async () => {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
@@ -21,10 +19,8 @@ const createAdmin = async () => {
   }
 
   try {
-    // Connect to MongoDB
     await connectDB();
 
-    // Check if admin email already exists
     const existingUser = await User.findOne({ email });
 
     if (existingUser) {
@@ -32,10 +28,8 @@ const createAdmin = async () => {
       return;
     }
 
-    // Hash admin password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // Create Admin
     await User.create({
       name: "Mentora Admin",
       email,

@@ -21,6 +21,7 @@ function Dashboard() {
       try {
         const response = await axiosClient.get("/auth/me");
         setUser(response.data.user);
+
       } catch (err) {
         console.error("Dashboard Error:", err);
 
@@ -69,6 +70,7 @@ function Dashboard() {
 
   return (
     <div className="auth-card">
+
       <h1>Mentora Dashboard</h1>
 
       <h2>Welcome, {user.name}!</h2>
@@ -86,7 +88,7 @@ function Dashboard() {
         {user.department || "Not provided"}
       </p>
 
-      {/* MENTOR VERIFICATION STATUS */}
+      {/* Mentor Verification Status */}
       {isMentor && (
         <p>
           <strong>Verification:</strong>{" "}
@@ -94,7 +96,7 @@ function Dashboard() {
         </p>
       )}
 
-      {/* JUNIOR STUDENT DASHBOARD */}
+      {/* Junior Student Dashboard */}
       {isJuniorStudent && (
         <>
           <h3>Mentee Dashboard</h3>
@@ -119,10 +121,17 @@ function Dashboard() {
           >
             My Requests
           </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/anonymous-qa")}
+          >
+            Anonymous Q&amp;A
+          </button>
         </>
       )}
 
-      {/* MENTOR DASHBOARD */}
+      {/* Mentor Dashboard */}
       {isMentor && (
         <>
           <h3>Mentor Dashboard</h3>
@@ -134,7 +143,6 @@ function Dashboard() {
             Edit Mentor Profile
           </button>
 
-          {/* UNVERIFIED MENTOR */}
           {!user.verified && (
             <>
               <p>
@@ -151,19 +159,27 @@ function Dashboard() {
             </>
           )}
 
-          {/* VERIFIED MENTOR */}
           {user.verified && (
-            <button
-              type="button"
-              onClick={() => navigate("/mentor-requests")}
-            >
-              Incoming Requests
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => navigate("/mentor-requests")}
+              >
+                Incoming Requests
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate("/mentor-qa")}
+              >
+                Answer Anonymous Questions
+              </button>
+            </>
           )}
         </>
       )}
 
-      {/* ALUMNI CAREER JOURNEYS */}
+      {/* Alumni Career Journeys */}
       {!isAdmin && (
         <button
           type="button"
@@ -173,7 +189,7 @@ function Dashboard() {
         </button>
       )}
 
-      {/* ADMIN DASHBOARD */}
+      {/* Admin Dashboard */}
       {isAdmin && (
         <>
           <h3>Admin Dashboard</h3>
@@ -187,13 +203,13 @@ function Dashboard() {
         </>
       )}
 
-      {/* LOGOUT */}
       <button
         type="button"
         onClick={handleLogout}
       >
         Logout
       </button>
+
     </div>
   );
 }

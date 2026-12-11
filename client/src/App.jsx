@@ -21,12 +21,13 @@ import AlumniJourneys from "./pages/AlumniJourneys";
 import AdminVerification from "./pages/AdminVerification";
 import MentorVerification from "./pages/MentorVerification";
 
+import AnonymousQA from "./pages/AnonymousQA";
+import MentorQA from "./pages/MentorQA";
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-
-        {/* Default Route */}
 
         <Route
           path="/"
@@ -34,12 +35,10 @@ function App() {
         />
 
         {/* Public Routes */}
-
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
 
         {/* Authenticated Users */}
-
         <Route element={<ProtectedRoute />}>
           <Route
             path="/dashboard"
@@ -52,8 +51,7 @@ function App() {
           />
         </Route>
 
-        {/* Junior Student - Mentee */}
-
+        {/* Junior Student */}
         <Route
           element={
             <ProtectedRoute allowedRoles={["Junior Student"]} />
@@ -73,10 +71,14 @@ function App() {
             path="/my-requests"
             element={<MyRequests />}
           />
+
+          <Route
+            path="/anonymous-qa"
+            element={<AnonymousQA />}
+          />
         </Route>
 
         {/* Mentor Routes */}
-
         <Route
           element={
             <ProtectedRoute allowedRoles={MENTOR_ROLES} />
@@ -87,8 +89,6 @@ function App() {
             element={<MentorProfile />}
           />
 
-          {/* Verification must be accessible to unverified mentors */}
-
           <Route
             path="/mentor-verification"
             element={<MentorVerification />}
@@ -96,7 +96,6 @@ function App() {
         </Route>
 
         {/* Verified Mentor Only */}
-
         <Route
           element={
             <ProtectedRoute
@@ -109,10 +108,14 @@ function App() {
             path="/mentor-requests"
             element={<MentorRequests />}
           />
+
+          <Route
+            path="/mentor-qa"
+            element={<MentorQA />}
+          />
         </Route>
 
         {/* Admin */}
-
         <Route
           element={
             <ProtectedRoute allowedRoles={["Admin"]} />
@@ -125,7 +128,6 @@ function App() {
         </Route>
 
         {/* Unknown Routes */}
-
         <Route
           path="*"
           element={<Navigate to="/dashboard" replace />}

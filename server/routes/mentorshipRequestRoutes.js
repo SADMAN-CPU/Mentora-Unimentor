@@ -1,31 +1,36 @@
+
 const express = require("express");
 const router = express.Router();
 
 const {
-  getMentors,
   sendRequest,
   getMyRequests,
   getReceivedRequests,
   acceptRequest,
   declineRequest,
-  suggestMentor
+  suggestMentor,
+  forwardRequest
 } = require("../controllers/mentorshipRequestController");
+
+const {
+  getMentors
+} = require("../controllers/mentorSearchController");
 
 const authMiddleware = require("../middleware/authMiddleware");
 
-// All routes require login
+// All mentorship routes require login
 router.use(authMiddleware);
 
-// Mentor directory
+// Mentor directory with search and filters
 router.get("/mentors", getMentors);
 
 // Junior routes
 router.post("/", sendRequest);
 router.get("/my", getMyRequests);
+router.post("/:id/forward", forwardRequest);
 
 // Mentor routes
 router.get("/received", getReceivedRequests);
-
 router.put("/:id/accept", acceptRequest);
 router.put("/:id/decline", declineRequest);
 router.put("/:id/suggest", suggestMentor);

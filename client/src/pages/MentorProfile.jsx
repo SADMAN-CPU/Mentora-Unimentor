@@ -42,12 +42,13 @@ function MentorProfile() {
     skills: "",
     company: "",
     expertise: "",
+    careerTrack: "",
     day: "Saturday",
     startTime: "10:00",
     endTime: "12:00"
   });
 
-  // Alumni career journey (University -> Internship -> Job -> Current Role)
+  // Alumni career journey
   const [journey, setJourney] = useState([]);
 
   const [loading, setLoading] = useState(true);
@@ -129,7 +130,7 @@ function MentorProfile() {
           department: user.department || ""
         }));
 
-        // Try fetching an existing mentor profile
+        // Fetch existing mentor profile
         try {
           const response = await axiosClient.get(
             "/mentor/profile/me"
@@ -147,6 +148,7 @@ function MentorProfile() {
             skills: (profile.skills || []).join(", "),
             company: profile.company || "",
             expertise: profile.expertise || "",
+            careerTrack: profile.careerTrack || "",
             day: availability.day || "Saturday",
             startTime: availability.startTime || "10:00",
             endTime: availability.endTime || "12:00"
@@ -168,7 +170,6 @@ function MentorProfile() {
           setProfileExists(true);
 
         } catch (err) {
-          // 404 means this mentor has no profile yet
           if (err.response?.status !== 404) {
             throw err;
           }
@@ -264,6 +265,7 @@ function MentorProfile() {
       skills: skillsArray,
       company: form.company.trim(),
       expertise: form.expertise.trim(),
+      careerTrack: form.careerTrack.trim(),
 
       weeklyAvailability: [
         {
@@ -274,7 +276,7 @@ function MentorProfile() {
       ]
     };
 
-    // Alumni can also provide their career journey
+    // Alumni can also provide career journey
     if (role === "Alumni") {
       profileData.careerJourney = journey.map((entry) => ({
         stage: entry.stage,
@@ -292,13 +294,11 @@ function MentorProfile() {
       let response;
 
       if (profileExists) {
-        // Update existing mentor profile
         response = await axiosClient.put(
           "/mentor/profile/me",
           profileData
         );
       } else {
-        // Create new mentor profile
         response = await axiosClient.post(
           "/mentor/profile",
           profileData
@@ -347,6 +347,10 @@ function MentorProfile() {
     }
   };
 
+  // ==================================
+  // LOADING STATE
+  // ==================================
+
   if (loading) {
     return (
       <p className="loading-message">
@@ -363,6 +367,10 @@ function MentorProfile() {
       </div>
     );
   }
+
+  // ==================================
+  // MAIN UI
+  // ==================================
 
   return (
     <div className="auth-card wide">
@@ -422,6 +430,17 @@ function MentorProfile() {
           value={form.expertise}
           onChange={handleChange}
           placeholder="Full Stack Development"
+        />
+
+        {/* Career Track */}
+        <label>Career Track</label>
+        <input
+          type="text"
+          name="careerTrack"
+          value={form.careerTrack}
+          onChange={handleChange}
+          placeholder="Software Development, Data Science, Cybersecurity"
+          maxLength={100}
         />
 
         <h3>Weekly Availability</h3>
@@ -496,7 +515,11 @@ function MentorProfile() {
                 <select
                   value={entry.stage}
                   onChange={(e) =>
-                    updateJourneyEntry(entry.key, "stage", e.target.value)
+                    updateJourneyEntry(
+                      entry.key,
+                      "stage",
+                      e.target.value
+                    )
                   }
                 >
                   {journeyStages.map((stage) => (
@@ -528,7 +551,11 @@ function MentorProfile() {
                   maxLength={100}
                   placeholder="BSc in Software Engineering / Software Engineer"
                   onChange={(e) =>
-                    updateJourneyEntry(entry.key, "role", e.target.value)
+                    updateJourneyEntry(
+                      entry.key,
+                      "role",
+                      e.target.value
+                    )
                   }
                 />
 

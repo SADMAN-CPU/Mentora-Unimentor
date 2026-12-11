@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const mentorshipRequestSchema = new mongoose.Schema(
@@ -30,7 +31,13 @@ const mentorshipRequestSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["Pending", "Accepted", "Declined", "Suggested"],
+      enum: [
+        "Pending",
+        "Accepted",
+        "Declined",
+        "Suggested",
+        "Forwarded"
+      ],
       default: "Pending"
     },
 
@@ -43,7 +50,6 @@ const mentorshipRequestSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Prevent duplicate pending requests
 mentorshipRequestSchema.index({
   junior: 1,
   mentor: 1,

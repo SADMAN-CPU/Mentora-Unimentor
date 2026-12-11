@@ -1,34 +1,43 @@
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
+
+const CAREER_GOAL_OPTIONS = [
+  "Become a Software Engineer",
+  "Become a Web Developer",
+  "Become a Mobile App Developer",
+  "Become a Data Scientist",
+  "Become a Data Analyst",
+  "Become an AI / Machine Learning Engineer",
+  "Become a Cybersecurity Specialist",
+  "Become a Cloud Engineer",
+  "Become a UI / UX Designer",
+  "Become a Product Manager",
+  "Become a Business Analyst",
+  "Become an Entrepreneur"
+];
+
+const CUSTOM_GOAL_VALUE = "__custom__";
 
 function StudentProfile() {
   const navigate = useNavigate();
 
-  // Form data
   const [skills, setSkills] = useState("");
   const [interests, setInterests] = useState("");
-  const [careerGoal, setCareerGoal] = useState("");
+  const [careerGoalChoice, setCareerGoalChoice] = useState("");
+  const [customCareerGoal, setCustomCareerGoal] = useState("");
 
-  // Page states
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  // ==================================
-  // FETCH STUDENT PROFILE
-  // ==================================
-
   useEffect(() => {
     let active = true;
 
     const fetchProfile = async () => {
-      // Check JWT token
-      const token = sessionStorage.getItem("mentora_token");
-
-      if (!token) {
+      if (!sessionStorage.getItem("mentora_token")) {
         navigate("/login", { replace: true });
         return;
       }
@@ -40,17 +49,13 @@ function StudentProfile() {
 
         const user = response.data.user;
 
-        // Only Junior Students can access this page
         if (user.role !== "Junior Student") {
           navigate("/dashboard", { replace: true });
           return;
         }
 
-        // Load existing data
         setSkills(
-          Array.isArray(user.skills)
-            ? user.skills.join(", ")
-            : ""
+          Array.isArray(user.skills) ? user.skills.join(", ") : ""
         );
 
         setInterests(
@@ -59,35 +64,29 @@ function StudentProfile() {
             : ""
         );
 
-        setCareerGoal(user.careerGoal || "");
+        const savedGoal = user.careerGoal || "";
 
+        if (CAREER_GOAL_OPTIONS.includes(savedGoal)) {
+          setCareerGoalChoice(savedGoal);
+        } else if (savedGoal) {
+          setCareerGoalChoice(CUSTOM_GOAL_VALUE);
+          setCustomCareerGoal(savedGoal);
+        }
       } catch (err) {
         if (!active) return;
 
-        console.error("Student Profile Error:", {
-          message: err.message,
-          status: err.response?.status,
-          data: err.response?.data
-        });
-
-        // Invalid or expired token
         if (err.response?.status === 401) {
           sessionStorage.removeItem("mentora_token");
-
           navigate("/login", { replace: true });
           return;
         }
 
         setError(
           err.response?.data?.message ||
-          err.message ||
-          "Unable to load student profile"
+          "Unable to load student profile."
         );
-
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     };
 
@@ -98,24 +97,29 @@ function StudentProfile() {
     };
   }, [navigate]);
 
-  // ==================================
-  // UPDATE STUDENT PROFILE
-  // ==================================
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setError("");
     setMessage("");
+
+    const careerGoal =
+      careerGoalChoice === CUSTOM_GOAL_VALUE
+        ? customCareerGoal.trim()
+        : careerGoalChoice.trim();
+
+    if (!careerGoal) {
+      setError("Please select or enter your career goal.");
+      return;
+    }
+
     setSaving(true);
 
-    // Convert skills text into array
     const skillsArray = skills
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
 
-    // Convert interests text into array
     const interestsArray = interests
       .split(",")
       .map((item) => item.trim())
@@ -125,21 +129,13 @@ function StudentProfile() {
       const response = await axiosClient.put("/auth/me", {
         skills: skillsArray,
         interests: interestsArray,
-        careerGoal: careerGoal.trim()
+        careerGoal
       });
 
       setMessage(
-        response.data.message ||
-        "Profile updated successfully!"
+        response.data.message || "Profile updated successfully!"
       );
-
     } catch (err) {
-      console.error("Profile Update Error:", {
-        message: err.message,
-        status: err.response?.status,
-        data: err.response?.data
-      });
-
       if (err.response?.status === 401) {
         sessionStorage.removeItem("mentora_token");
         navigate("/login", { replace: true });
@@ -148,99 +144,94 @@ function StudentProfile() {
 
       setError(
         err.response?.data?.message ||
-        err.message ||
-        "Failed to update profile"
+        "Failed to update profile. Please try again."
       );
-
     } finally {
       setSaving(false);
     }
   };
 
-  // ==================================
-  // LOADING STATE
-  // ==================================
-
   if (loading) {
-    return (
-      <p className="loading-message">
-        Loading student profile...
-      </p>
-    );
+    return <p className="loading-message">Loading student profile...</p>;
   }
-
-  // ==================================
-  // PROFILE PAGE
-  // ==================================
 
   return (
     <div className="auth-card">
       <h1>Mentora</h1>
       <h2>Student Profile</h2>
 
-      <p>
-        Update your skills, interests and career goal.
-      </p>
+      <p>Update your skills, interests and career goal.</p>
 
       {message && (
-        <p style={{ color: "green" }}>
-          {message}
-        </p>
+        <p style={{ color: "green" }}>{message}</p>
       )}
 
-      {error && (
-        <p className="error">
-          {error}
-        </p>
-      )}
+      {error && <p className="error">{error}</p>}
 
-      {!error && (
-        <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit}>
+        <label htmlFor="student-skills">Skills</label>
+        <input
+          id="student-skills"
+          value={skills}
+          onChange={(e) => setSkills(e.target.value)}
+          placeholder="JavaScript, React, Python"
+        />
 
-          <label>Skills</label>
-          <input
-            type="text"
-            value={skills}
-            onChange={(e) => setSkills(e.target.value)}
-            placeholder="JavaScript, React, Python"
-          />
+        <label htmlFor="student-interests">Interests</label>
+        <input
+          id="student-interests"
+          value={interests}
+          onChange={(e) => setInterests(e.target.value)}
+          placeholder="Web Development, AI"
+        />
 
-          <label>Interests</label>
-          <input
-            type="text"
-            value={interests}
-            onChange={(e) => setInterests(e.target.value)}
-            placeholder="Web Development, AI"
-          />
+        <label htmlFor="career-goal">Career Goal</label>
 
-          <label>Career Goal</label>
-          <input
-            type="text"
-            value={careerGoal}
-            onChange={(e) => setCareerGoal(e.target.value)}
-            placeholder="Become a Software Engineer"
-          />
-
-          <button type="submit" disabled={saving}>
-            {saving ? "Saving..." : "Save Profile"}
-          </button>
-
-        </form>
-      )}
-
-      {error && (
-        <button
-          type="button"
-          onClick={() => navigate("/login")}
+        <select
+          id="career-goal"
+          value={careerGoalChoice}
+          onChange={(e) => setCareerGoalChoice(e.target.value)}
+          required
         >
-          Go to Login
+          <option value="">Select your career goal</option>
+
+          {CAREER_GOAL_OPTIONS.map((goal) => (
+            <option key={goal} value={goal}>
+              {goal}
+            </option>
+          ))}
+
+          <option value={CUSTOM_GOAL_VALUE}>
+            Other / Write my own goal
+          </option>
+        </select>
+
+        {careerGoalChoice === CUSTOM_GOAL_VALUE && (
+          <>
+            <label htmlFor="custom-career-goal">
+              Your Career Goal
+            </label>
+
+            <input
+              id="custom-career-goal"
+              value={customCareerGoal}
+              onChange={(e) =>
+                setCustomCareerGoal(e.target.value)
+              }
+              placeholder="Become a Robotics Engineer"
+              maxLength={150}
+              required
+            />
+          </>
+        )}
+
+        <button type="submit" disabled={saving}>
+          {saving ? "Saving..." : "Save Profile"}
         </button>
-      )}
+      </form>
 
       <p>
-        <Link to="/dashboard">
-          Back to Dashboard
-        </Link>
+        <Link to="/dashboard">Back to Dashboard</Link>
       </p>
     </div>
   );
