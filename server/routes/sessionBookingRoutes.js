@@ -9,6 +9,7 @@ const {
   getMyBookings,
   getMentorBookings,
   addMeetingLink,
+  deleteMeetingLink,
   cancelBooking
 } = require("../controllers/sessionBookingController");
 
@@ -21,6 +22,8 @@ router.get("/my-bookings", getMyBookings);
 router.get("/mentor-bookings", getMentorBookings);
 
 router.put("/:id/meeting-link", addMeetingLink);
+
+router.delete("/:id/meeting-link", deleteMeetingLink);
 
 router.put("/:id/cancel", cancelBooking);
 

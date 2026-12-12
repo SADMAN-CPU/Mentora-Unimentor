@@ -39,6 +39,7 @@ function MySessions() {
 
       setLoading(true);
       await fetchSessions();
+
     } catch (err) {
       setError(getErrorMessage(err, "Unable to cancel session"));
     }
@@ -50,69 +51,105 @@ function MySessions() {
     <div className="container">
       <h2>My Mentorship Sessions</h2>
 
-      {message && <p style={{ color: "green" }}>{message}</p>}
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {message && (
+        <p style={{ color: "green" }}>{message}</p>
+      )}
+
+      {error && (
+        <p style={{ color: "red" }}>{error}</p>
+      )}
 
       {sessions.length === 0 ? (
         <p>You have no booked sessions yet.</p>
       ) : (
-        sessions.map((session) => (
-          <div
-            key={session._id}
-            style={{
-              border: "1px solid #ddd",
-              borderRadius: "10px",
-              padding: "18px",
-              marginBottom: "15px"
-            }}
-          >
-            <h3>
-              Mentor: {session.mentor?.name || "Mentor"}
-            </h3>
+        sessions.map((session) => {
+          const linkAvailableAt = new Date(
+            new Date(session.startsAt).getTime() -
+            15 * 60 * 1000
+          );
 
-            <p>
-              Date:{" "}
-              {new Date(session.sessionDate || session.date)
-                .toLocaleDateString()}
-            </p>
+          const canShowLink =
+            session.status === "confirmed" &&
+            new Date() >= linkAvailableAt &&
+            Boolean(session.meetingLink);
 
-            <p>
-              Time: {session.startTime} - {session.endTime}
-            </p>
+          const waitingForLink =
+            session.status === "confirmed" &&
+            new Date() < linkAvailableAt;
 
-            <p>
-              Status: <strong>{session.status}</strong>
-            </p>
+          return (
+            <div
+              key={session._id}
+              style={{
+                border: "1px solid #ddd",
+                borderRadius: "10px",
+                padding: "18px",
+                marginBottom: "15px"
+              }}
+            >
+              <h3>
+                Mentor: {session.mentor?.name || "Mentor"}
+              </h3>
 
-            {session.meetingLink && (
               <p>
-                <a
-                  href={session.meetingLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Join Online Meeting
-                </a>
+                Date:{" "}
+                {new Date(session.sessionDate || session.date)
+                  .toLocaleDateString()}
               </p>
-            )}
 
-            {session.status === "confirmed" && (
-              <button
-                onClick={() => cancelSession(session._id)}
-                style={{
-                  background: "#dc2626",
-                  color: "white",
-                  padding: "8px 14px",
-                  border: "none",
-                  borderRadius: "5px",
-                  cursor: "pointer"
-                }}
-              >
-                Cancel Session
-              </button>
-            )}
-          </div>
-        ))
+              <p>
+                Time: {session.startTime} - {session.endTime}
+              </p>
+
+              <p>
+                Status: <strong>{session.status}</strong>
+              </p>
+
+              {canShowLink && (
+                <p>
+                  <a
+                    href={session.meetingLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Join Online Meeting
+                  </a>
+                </p>
+              )}
+
+              {waitingForLink && (
+                <p style={{ color: "#d97706" }}>
+                  Meeting link will be available 15 minutes
+                  before the session.
+                </p>
+              )}
+
+              {session.status === "confirmed" &&
+                !waitingForLink &&
+                !canShowLink && (
+                  <p style={{ color: "#666" }}>
+                    Meeting link is not available yet.
+                  </p>
+                )}
+
+              {session.status === "confirmed" && (
+                <button
+                  onClick={() => cancelSession(session._id)}
+                  style={{
+                    background: "#dc2626",
+                    color: "white",
+                    padding: "8px 14px",
+                    border: "none",
+                    borderRadius: "5px",
+                    cursor: "pointer"
+                  }}
+                >
+                  Cancel Session
+                </button>
+              )}
+            </div>
+          );
+        })
       )}
     </div>
   );

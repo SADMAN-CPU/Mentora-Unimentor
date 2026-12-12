@@ -17,6 +17,7 @@ const isVerifiedMentor = (user) =>
   MENTOR_ROLES.includes(user.role) &&
   user.verified === true;
 
+
 // BOOK SESSION
 exports.bookSession = async (req, res) => {
   try {
@@ -34,14 +35,11 @@ exports.bookSession = async (req, res) => {
       });
     }
 
-    // Atomically reserve the slot.
     const slot = await AvailabilitySlot.findOneAndUpdate(
       {
         _id: slotId,
         status: "available",
-        startsAt: {
-          $gt: new Date()
-        }
+        startsAt: { $gt: new Date() }
       },
       {
         $set: {
@@ -49,9 +47,7 @@ exports.bookSession = async (req, res) => {
           bookedBy: req.user._id
         }
       },
-      {
-        new: true
-      }
+      { new: true }
     );
 
     if (!slot) {
@@ -63,9 +59,7 @@ exports.bookSession = async (req, res) => {
     try {
       const mentor = await User.findOne({
         _id: slot.mentor,
-        role: {
-          $in: MENTOR_ROLES
-        },
+        role: { $in: MENTOR_ROLES },
         verified: true
       });
 
@@ -100,7 +94,6 @@ exports.bookSession = async (req, res) => {
         endsAt: slot.endsAt
       });
 
-      // Notify both participants.
       try {
         await Notification.insertMany([
           {
@@ -117,10 +110,7 @@ exports.bookSession = async (req, res) => {
           }
         ]);
       } catch (notificationError) {
-        console.error(
-          "Booking Notification Error:",
-          notificationError
-        );
+        console.error("Booking Notification Error:", notificationError);
       }
 
       return res.status(201).json({
@@ -162,6 +152,7 @@ exports.bookSession = async (req, res) => {
   }
 };
 
+
 // VIEW MENTEE BOOKINGS
 exports.getMyBookings = async (req, res) => {
   try {
@@ -175,14 +166,28 @@ exports.getMyBookings = async (req, res) => {
       mentee: req.user._id
     })
       .populate("mentor", "name email role department")
-      .sort({
-        startsAt: -1
-      });
+      .sort({ startsAt: -1 });
+
+    const now = new Date();
+
+    const updatedSessions = sessions.map((session) => {
+      const sessionData = session.toObject();
+
+      const linkAvailableAt =
+        new Date(session.startsAt.getTime() - 15 * 60 * 1000);
+
+      // Hide meeting link until 15 minutes before session.
+      if (now < linkAvailableAt) {
+        sessionData.meetingLink = "";
+      }
+
+      return sessionData;
+    });
 
     return res.status(200).json({
       success: true,
-      count: sessions.length,
-      sessions
+      count: updatedSessions.length,
+      sessions: updatedSessions
     });
 
   } catch (error) {
@@ -193,6 +198,7 @@ exports.getMyBookings = async (req, res) => {
     });
   }
 };
+
 
 // VIEW MENTOR BOOKINGS
 exports.getMentorBookings = async (req, res) => {
@@ -207,9 +213,7 @@ exports.getMentorBookings = async (req, res) => {
       mentor: req.user._id
     })
       .populate("mentee", "name email role department")
-      .sort({
-        startsAt: -1
-      });
+      .sort({ startsAt: -1 });
 
     return res.status(200).json({
       success: true,
@@ -225,6 +229,7 @@ exports.getMentorBookings = async (req, res) => {
     });
   }
 };
+
 
 // ADD OR UPDATE MEETING LINK
 exports.addMeetingLink = async (req, res) => {
@@ -309,6 +314,71 @@ exports.addMeetingLink = async (req, res) => {
   }
 };
 
+
+// DELETE MEETING LINK
+exports.deleteMeetingLink = async (req, res) => {
+  try {
+    if (!isVerifiedMentor(req.user)) {
+      return res.status(403).json({
+        message: "Only verified mentors can delete meeting links."
+      });
+    }
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid booking ID."
+      });
+    }
+
+    // Mentor can delete only their own confirmed booking link.
+    const booking = await SessionBooking.findOne({
+      _id: req.params.id,
+      mentor: req.user._id,
+      status: "confirmed"
+    });
+
+    if (!booking) {
+      return res.status(404).json({
+        message: "Confirmed booking not found."
+      });
+    }
+
+    if (!booking.meetingLink) {
+      return res.status(400).json({
+        message: "No meeting link to delete."
+      });
+    }
+
+    booking.meetingLink = "";
+
+    await booking.save();
+
+    try {
+      await Notification.create({
+        user: booking.mentee,
+        message: "Your mentor has removed the meeting link for your session.",
+        type: "meeting_link",
+        booking: booking._id
+      });
+    } catch (notificationError) {
+      console.error("Delete Link Notification Error:", notificationError);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Meeting link deleted successfully."
+    });
+
+  } catch (error) {
+    console.error("Delete Meeting Link Error:", error);
+
+    return res.status(500).json({
+      message: "Failed to delete meeting link."
+    });
+  }
+};
+
+
 // CANCEL SESSION
 exports.cancelBooking = async (req, res) => {
   try {
@@ -344,7 +414,6 @@ exports.cancelBooking = async (req, res) => {
 
     await booking.save();
 
-    // Release the slot.
     await AvailabilitySlot.updateOne(
       {
         _id: booking.slot,
