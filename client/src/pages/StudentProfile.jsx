@@ -113,6 +113,11 @@ function StudentProfile() {
       return;
     }
 
+    if (careerGoal.length > 150) {
+      setError("Career goal must be 150 characters or fewer.");
+      return;
+    }
+
     setSaving(true);
 
     const skillsArray = skills

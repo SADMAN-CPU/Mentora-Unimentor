@@ -11,11 +11,12 @@ const verificationRoutes = require("./routes/verificationRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const mentorshipRequestRoutes = require("./routes/mentorshipRequestRoutes");
 const anonymousQuestionRoutes = require("./routes/anonymousQuestionRoutes");
-
+const skillRoadmapRoutes = require("./routes/skillRoadmapRoutes");
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use("/api/skill-roadmaps", skillRoadmapRoutes);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/mentor", mentorRoutes);

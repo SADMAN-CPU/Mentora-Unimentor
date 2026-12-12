@@ -128,8 +128,16 @@ function Dashboard() {
           >
             Anonymous Q&amp;A
           </button>
+          <button
+            type="button"
+           onClick={() => navigate("/my-roadmap")}
+            >
+          My Skill Roadmap
+           </button>
         </>
+
       )}
+
 
       {/* Mentor Dashboard */}
       {isMentor && (
@@ -174,6 +182,12 @@ function Dashboard() {
               >
                 Answer Anonymous Questions
               </button>
+              <button
+            type="button"
+            onClick={() => navigate("/mentor-roadmaps")}
+             >
+         Manage Skill Roadmaps
+             </button>
             </>
           )}
         </>
