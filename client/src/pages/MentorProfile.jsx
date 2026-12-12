@@ -1,9 +1,16 @@
+
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 
 const mentorRoles = [
   "Senior Student",
+  "Alumni",
+  "Industry Expert"
+];
+
+// Both Alumni and Industry Expert can use Career Journey
+const careerJourneyRoles = [
   "Alumni",
   "Industry Expert"
 ];
@@ -19,7 +26,7 @@ const MAX_JOURNEY_ENTRIES = 10;
 
 let entryCounter = 0;
 
-// Empty career journey entry (key is only used by React)
+// Empty career journey entry
 const newEntry = (values = {}) => ({
   key: `entry-${++entryCounter}`,
   stage: "University",
@@ -48,7 +55,7 @@ function MentorProfile() {
     endTime: "12:00"
   });
 
-  // Alumni career journey
+  // Career Journey for Alumni and Industry Expert
   const [journey, setJourney] = useState([]);
 
   const [loading, setLoading] = useState(true);
@@ -84,7 +91,9 @@ function MentorProfile() {
   const updateJourneyEntry = (key, field, value) => {
     setJourney((previous) =>
       previous.map((entry) =>
-        entry.key === key ? { ...entry, [field]: value } : entry
+        entry.key === key
+          ? { ...entry, [field]: value }
+          : entry
       )
     );
   };
@@ -154,6 +163,7 @@ function MentorProfile() {
             endTime: availability.endTime || "12:00"
           });
 
+          // Load existing Career Journey
           setJourney(
             (profile.careerJourney || []).map((entry) =>
               newEntry({
@@ -217,13 +227,14 @@ function MentorProfile() {
     setError("");
     setMessage("");
 
+    // Weekly availability validation
     if (form.startTime >= form.endTime) {
       setError("End time must be after start time");
       return;
     }
 
-    // Career journey checks (alumni only)
-    if (role === "Alumni") {
+    // Career Journey validation
+    if (careerJourneyRoles.includes(role)) {
       const currentRoles = journey.filter(
         (entry) => entry.stage === "Current Role"
       );
@@ -234,9 +245,36 @@ function MentorProfile() {
       }
 
       for (const entry of journey) {
-        if (!entry.organization.trim() || !entry.role.trim()) {
+        if (
+          !entry.organization.trim() ||
+          !entry.role.trim()
+        ) {
           setError(
             "Fill in organization and role for every career journey entry, or remove the entry"
+          );
+          return;
+        }
+
+        const startYear = Number(entry.startYear);
+        const endYear = Number(entry.endYear);
+        const currentYear = new Date().getFullYear();
+
+        if (
+          entry.startYear &&
+          (startYear < 1950 || startYear > currentYear)
+        ) {
+          setError(
+            `${entry.stage}: please enter a valid start year`
+          );
+          return;
+        }
+
+        if (
+          entry.endYear &&
+          (endYear < 1950 || endYear > currentYear)
+        ) {
+          setError(
+            `${entry.stage}: please enter a valid end year`
           );
           return;
         }
@@ -244,7 +282,7 @@ function MentorProfile() {
         if (
           entry.startYear &&
           entry.endYear &&
-          Number(entry.startYear) > Number(entry.endYear)
+          startYear > endYear
         ) {
           setError(
             `${entry.stage}: start year cannot be after end year`
@@ -276,14 +314,18 @@ function MentorProfile() {
       ]
     };
 
-    // Alumni can also provide career journey
-    if (role === "Alumni") {
+    // Alumni and Industry Expert can provide Career Journey
+    if (careerJourneyRoles.includes(role)) {
       profileData.careerJourney = journey.map((entry) => ({
         stage: entry.stage,
         organization: entry.organization.trim(),
         role: entry.role.trim(),
-        startYear: entry.startYear ? Number(entry.startYear) : null,
-        endYear: entry.endYear ? Number(entry.endYear) : null,
+        startYear: entry.startYear
+          ? Number(entry.startYear)
+          : null,
+        endYear: entry.endYear
+          ? Number(entry.endYear)
+          : null,
         description: entry.description.trim()
       }));
     }
@@ -307,8 +349,11 @@ function MentorProfile() {
 
       setProfileExists(true);
 
-      // Show the journey in the order saved by the server
-      if (role === "Alumni" && response.data.profile?.careerJourney) {
+      // Reload saved Career Journey from server response
+      if (
+        careerJourneyRoles.includes(role) &&
+        response.data.profile?.careerJourney
+      ) {
         setJourney(
           response.data.profile.careerJourney.map((entry) =>
             newEntry({
@@ -363,7 +408,10 @@ function MentorProfile() {
     return (
       <div className="auth-card">
         <p className="error">{error}</p>
-        <Link to="/dashboard">Back to Dashboard</Link>
+
+        <Link to="/dashboard">
+          Back to Dashboard
+        </Link>
       </div>
     );
   }
@@ -396,7 +444,9 @@ function MentorProfile() {
 
       <form onSubmit={handleSubmit}>
 
+        {/* Department */}
         <label>Department</label>
+
         <input
           type="text"
           name="department"
@@ -405,7 +455,9 @@ function MentorProfile() {
           required
         />
 
+        {/* Skills */}
         <label>Skills</label>
+
         <input
           type="text"
           name="skills"
@@ -414,7 +466,9 @@ function MentorProfile() {
           placeholder="JavaScript, React, MongoDB"
         />
 
+        {/* Company */}
         <label>Company</label>
+
         <input
           type="text"
           name="company"
@@ -423,7 +477,9 @@ function MentorProfile() {
           placeholder="Example Tech Ltd"
         />
 
+        {/* Expertise */}
         <label>Expertise</label>
+
         <input
           type="text"
           name="expertise"
@@ -434,6 +490,7 @@ function MentorProfile() {
 
         {/* Career Track */}
         <label>Career Track</label>
+
         <input
           type="text"
           name="careerTrack"
@@ -443,17 +500,23 @@ function MentorProfile() {
           maxLength={100}
         />
 
+        {/* Weekly Availability */}
         <h3>Weekly Availability</h3>
 
         <label>Available Day</label>
+
         <select
           name="day"
           value={form.day}
           onChange={handleChange}
         >
           {[
-            "Saturday", "Sunday", "Monday",
-            "Tuesday", "Wednesday", "Thursday",
+            "Saturday",
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
             "Friday"
           ].map((day) => (
             <option key={day} value={day}>
@@ -463,6 +526,7 @@ function MentorProfile() {
         </select>
 
         <label>Start Time</label>
+
         <input
           type="time"
           name="startTime"
@@ -472,6 +536,7 @@ function MentorProfile() {
         />
 
         <label>End Time</label>
+
         <input
           type="time"
           name="endTime"
@@ -480,15 +545,16 @@ function MentorProfile() {
           required
         />
 
-        {/* Career Journey for Alumni */}
-        {role === "Alumni" && (
+        {/* Career Journey for Alumni and Industry Expert */}
+        {careerJourneyRoles.includes(role) && (
           <section className="journey-editor">
+
             <h3>Career Journey</h3>
 
             <p className="hint">
-              Share your path (University → Internship → Job → Current
-              Role) so students can learn from it. Entries are ordered
-              automatically.
+              Share your career path:
+              University → Internship → Job → Current Role.
+              Help students learn from your experience.
             </p>
 
             {journey.length === 0 && (
@@ -498,20 +564,28 @@ function MentorProfile() {
             )}
 
             {journey.map((entry, index) => (
-              <div className="journey-entry" key={entry.key}>
+              <div
+                className="journey-entry"
+                key={entry.key}
+              >
+
                 <div className="journey-entry-header">
                   <strong>Stage {index + 1}</strong>
 
                   <button
                     type="button"
                     className="btn-small btn-danger-outline"
-                    onClick={() => removeJourneyEntry(entry.key)}
+                    onClick={() =>
+                      removeJourneyEntry(entry.key)
+                    }
                   >
                     Remove
                   </button>
                 </div>
 
+                {/* Career Stage */}
                 <label>Career Stage</label>
+
                 <select
                   value={entry.stage}
                   onChange={(e) =>
@@ -529,7 +603,9 @@ function MentorProfile() {
                   ))}
                 </select>
 
+                {/* Organization */}
                 <label>Organization</label>
+
                 <input
                   type="text"
                   value={entry.organization}
@@ -544,7 +620,9 @@ function MentorProfile() {
                   }
                 />
 
+                {/* Role */}
                 <label>Role / Degree</label>
+
                 <input
                   type="text"
                   value={entry.role}
@@ -559,13 +637,17 @@ function MentorProfile() {
                   }
                 />
 
+                {/* Years */}
                 <div className="journey-years">
+
                   <div>
                     <label>Start Year</label>
+
                     <input
                       type="number"
                       value={entry.startYear}
                       min="1950"
+                      max={new Date().getFullYear()}
                       placeholder="2020"
                       onChange={(e) =>
                         updateJourneyEntry(
@@ -579,10 +661,12 @@ function MentorProfile() {
 
                   <div>
                     <label>End Year</label>
+
                     <input
                       type="number"
                       value={entry.endYear}
                       min="1950"
+                      max={new Date().getFullYear()}
                       placeholder="Leave empty if ongoing"
                       onChange={(e) =>
                         updateJourneyEntry(
@@ -593,9 +677,12 @@ function MentorProfile() {
                       }
                     />
                   </div>
+
                 </div>
 
+                {/* Description */}
                 <label>What did you learn? (optional)</label>
+
                 <textarea
                   rows={2}
                   value={entry.description}
@@ -609,9 +696,11 @@ function MentorProfile() {
                     )
                   }
                 />
+
               </div>
             ))}
 
+            {/* Add Stage */}
             <button
               type="button"
               className="btn-small btn-outline-small"
@@ -620,9 +709,17 @@ function MentorProfile() {
             >
               + Add Stage
             </button>
+
+            {journey.length >= MAX_JOURNEY_ENTRIES && (
+              <p className="hint">
+                Maximum 10 career journey entries allowed.
+              </p>
+            )}
+
           </section>
         )}
 
+        {/* Submit */}
         <button type="submit" disabled={saving}>
           {saving
             ? "Saving..."
@@ -630,6 +727,7 @@ function MentorProfile() {
               ? "Update Mentor Profile"
               : "Create Mentor Profile"}
         </button>
+
       </form>
 
       <p>
@@ -637,6 +735,7 @@ function MentorProfile() {
           Back to Dashboard
         </Link>
       </p>
+
     </div>
   );
 }
