@@ -99,6 +99,13 @@ function LandingPage() {
 
       <footer className="landing-footer">
         <p>Mentora – Learn Together, Grow Together.</p>
+        <div className="landing-footer-credit">
+          <p>Designed &amp; Developed by <strong>MD SADMAN SHAID</strong></p>
+          <div className="landing-footer-contact">
+            <p>Email: <a href="mailto:mdsadmanshaid@gmail.com">mdsadmanshaid@gmail.com</a></p>
+            <p>GitHub: <a href="https://github.com/SADMAN-CPU" target="_blank" rel="noopener noreferrer">https://github.com/SADMAN-CPU</a></p>
+          </div>
+        </div>
       </footer>
     </div>
   );
