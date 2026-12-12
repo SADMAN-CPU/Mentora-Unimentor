@@ -86,3 +86,18 @@ test("Integration: package and lockfile retain runtime dependencies without nati
   }
   assert.equal(pkg.dependencies.bcrypt, undefined);
 });
+
+test("Integration: roadmap routes and dashboard actions retain student and verified mentor protection", () => {
+  assert.equal(hasRoadmaps, true);
+  const app = read("client/src/App.jsx");
+  const juniorRoutes = app.slice(app.indexOf('{/* Junior Student'), app.indexOf('{/* Mentor Routes */}'));
+  assert.match(juniorRoutes, /ProtectedRoute allowedRoles=\{\["Junior Student"\]\}/);
+  assert.match(juniorRoutes, /path="\/my-roadmap"/);
+  const mentorRoutes = app.slice(app.indexOf('{/* Verified Mentor Only */}'), app.indexOf('{/* Admin Routes */}'));
+  assert.match(mentorRoutes, /allowedRoles=\{MENTOR_ROLES\}/);
+  assert.match(mentorRoutes, /requireVerified/);
+  assert.match(mentorRoutes, /path="\/mentor-roadmaps"/);
+  const dashboard = read("client/src/pages/Dashboard.jsx");
+  assert.match(dashboard.slice(dashboard.indexOf('{isJuniorStudent &&'), dashboard.indexOf('{/* Mentor Dashboard */}')), /navigate\("\/my-roadmap"\)/);
+  assert.match(dashboard.slice(dashboard.indexOf('{user.verified &&'), dashboard.indexOf('{/* Admin Dashboard */}')), /navigate\("\/mentor-roadmaps"\)/);
+});

@@ -49,8 +49,13 @@ const userSchema = new mongoose.Schema(
 
   careerGoal: {
   type: String,
-  default: "",
-  trim: true
+  // Optional at registration; a selected goal must be non-empty.
+  trim: true,
+  maxlength: [150, "Career goal must be 150 characters or fewer."],
+  validate: {
+    validator: value => typeof value === "string" && value.trim().length > 0,
+    message: "Please select or enter your career goal."
+  }
   },
     verified: {
       type: Boolean,

@@ -168,6 +168,13 @@ function Dashboard() {
               >
                 Anonymous Q&A
               </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => navigate("/my-roadmap")}
+              >
+                My Skill Roadmap
+              </button>
             </div>
           </section>
 
@@ -247,6 +254,13 @@ function Dashboard() {
                   onClick={() => navigate("/mentor-qa")}
                 >
                   Answer Anonymous Questions
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => navigate("/mentor-roadmaps")}
+                >
+                  Manage Skill Roadmaps
                 </button>
               </div>
 

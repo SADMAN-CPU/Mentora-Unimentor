@@ -20,6 +20,8 @@ import MentorRequests from "./pages/MentorRequests";
 import AlumniJourneys from "./pages/AlumniJourneys";
 import AdminVerification from "./pages/AdminVerification";
 import MentorVerification from "./pages/MentorVerification";
+import MentorRoadmaps from "./pages/MentorRoadmaps";
+import StudentRoadmap from "./pages/StudentRoadmap";
 
 // Existing Anonymous Q&A Pages
 import AnonymousQA from "./pages/AnonymousQA";
@@ -96,6 +98,7 @@ function App() {
             path="/my-sessions"
             element={<MySessions />}
           />
+          <Route path="/my-roadmap" element={<StudentRoadmap />} />
         </Route>
 
         {/* Mentor Routes */}
@@ -146,6 +149,7 @@ function App() {
             path="/mentor-sessions"
             element={<MentorSessions />}
           />
+          <Route path="/mentor-roadmaps" element={<MentorRoadmaps />} />
         </Route>
 
         {/* Admin Routes */}

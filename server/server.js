@@ -16,10 +16,12 @@ const sessionBookingRoutes = require("./routes/sessionBookingRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const startReminderService = require("./services/reminderService");
 
+const skillRoadmapRoutes = require("./routes/skillRoadmapRoutes");
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use("/api/skill-roadmaps", skillRoadmapRoutes);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/mentor", mentorRoutes);
