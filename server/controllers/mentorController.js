@@ -205,16 +205,16 @@ const updateMentorProfile = async (req, res) => {
       });
     }
 
-    const profile = await MentorProfile.findOneAndUpdate(
-      { userId: req.user._id },
-      { $set: updates },
-      {
-        new: true,
-        runValidators: true
-      }
-    );
+    const updatedProfile = await MentorProfile.findOneAndUpdate(
+  { user: userId },
+  updateData,
+  {
+    returnDocument: "after",
+    runValidators: true
+  }
+);
 
-    if (!profile) {
+    if (!updatedProfile) {
       return res.status(404).json({
         message: "Mentor profile not found"
       });
@@ -222,7 +222,7 @@ const updateMentorProfile = async (req, res) => {
 
     return res.status(200).json({
       message: "Mentor profile updated successfully",
-      profile
+      profile: updatedProfile
     });
 
   } catch (error) {
