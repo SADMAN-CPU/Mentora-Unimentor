@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 // ========================================
@@ -20,43 +21,48 @@ const careerJourneySchema = new mongoose.Schema(
     organization: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
+      maxlength: 100
     },
 
     role: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
+      maxlength: 100
     },
 
-    startDate: {
-      type: Date,
-      default: null
+    startYear: {
+      type: Number,
+      default: null,
+      min: 1950
     },
 
-    endDate: {
-      type: Date,
-      default: null
+    endYear: {
+      type: Number,
+      default: null,
+      min: 1950
     },
 
     description: {
       type: String,
       default: "",
-      trim: true
-    },
-
-    skillsLearned: {
-      type: [String],
-      default: []
+      trim: true,
+      maxlength: 300
     }
   },
-  { _id: true }
+  {
+    _id: true
+  }
 );
 
 
+// ========================================
+// MENTOR PROFILE SCHEMA
+// ========================================
+
 const mentorProfileSchema = new mongoose.Schema(
   {
-    // Connect mentor profile to registered user
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -64,34 +70,29 @@ const mentorProfileSchema = new mongoose.Schema(
       unique: true
     },
 
-    // Academic department
     department: {
       type: String,
       required: true,
       trim: true
     },
 
-    // Mentor skills
     skills: {
       type: [String],
       default: []
     },
 
-    // Current company
     company: {
       type: String,
       default: "",
       trim: true
     },
 
-    // Area of expertise
     expertise: {
       type: String,
       default: "",
       trim: true
     },
 
-    // Career track used for mentor discovery and filtering
     careerTrack: {
       type: String,
       default: "",
@@ -99,7 +100,6 @@ const mentorProfileSchema = new mongoose.Schema(
       maxlength: 100
     },
 
-    // Weekly mentoring availability
     weeklyAvailability: [
       {
         day: {
@@ -125,7 +125,7 @@ const mentorProfileSchema = new mongoose.Schema(
       }
     ],
 
-    // Alumni career history
+    // Career Journey for Alumni and Industry Expert
     careerJourney: {
       type: [careerJourneySchema],
       default: []

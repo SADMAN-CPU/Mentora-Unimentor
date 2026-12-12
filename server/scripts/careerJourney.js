@@ -1,4 +1,4 @@
-// Career Journey rules (Alumni only):
+// Career Journey rules (Alumni and Industry Expert):
 // University -> Internship -> Job -> Current Role
 
 const STAGES = ["University", "Internship", "Job", "Current Role"];
