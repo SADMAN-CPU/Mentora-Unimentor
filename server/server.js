@@ -11,6 +11,10 @@ const verificationRoutes = require("./routes/verificationRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const mentorshipRequestRoutes = require("./routes/mentorshipRequestRoutes");
 const anonymousQuestionRoutes = require("./routes/anonymousQuestionRoutes");
+const availabilityRoutes = require("./routes/availabilityRoutes");
+const sessionBookingRoutes = require("./routes/sessionBookingRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
+const startReminderService = require("./services/reminderService");
 
 const app = express();
 
@@ -26,6 +30,9 @@ app.use("/api/mentorship-requests", mentorshipRequestRoutes);
 // Anonymous Q&A API
 app.use("/api/anonymous-qa", anonymousQuestionRoutes);
 
+app.use("/api/availability", availabilityRoutes);
+app.use("/api/sessions", sessionBookingRoutes);
+app.use("/api/notifications", notificationRoutes);
 app.get("/", (req, res) => {
   res.send("Mentora Server Running");
 });
@@ -59,6 +66,8 @@ const startServer = async () => {
 
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
+
+    startReminderService();
   });
 };
 

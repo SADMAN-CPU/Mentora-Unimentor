@@ -21,14 +21,22 @@ import AlumniJourneys from "./pages/AlumniJourneys";
 import AdminVerification from "./pages/AdminVerification";
 import MentorVerification from "./pages/MentorVerification";
 
+// Existing Anonymous Q&A Pages
 import AnonymousQA from "./pages/AnonymousQA";
 import MentorQA from "./pages/MentorQA";
+
+// Session Booking Pages
+import BookSession from "./pages/BookSession";
+import MySessions from "./pages/MySessions";
+import MentorAvailability from "./pages/MentorAvailability";
+import MentorSessions from "./pages/MentorSessions";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
 
+        {/* Default Route */}
         <Route
           path="/"
           element={<Navigate to="/register" replace />}
@@ -51,7 +59,7 @@ function App() {
           />
         </Route>
 
-        {/* Junior Student */}
+        {/* Junior Student / Mentee Routes */}
         <Route
           element={
             <ProtectedRoute allowedRoles={["Junior Student"]} />
@@ -72,9 +80,21 @@ function App() {
             element={<MyRequests />}
           />
 
+          {/* Anonymous Q&A */}
           <Route
             path="/anonymous-qa"
             element={<AnonymousQA />}
+          />
+
+          {/* Session Booking */}
+          <Route
+            path="/book-session"
+            element={<BookSession />}
+          />
+
+          <Route
+            path="/my-sessions"
+            element={<MySessions />}
           />
         </Route>
 
@@ -89,6 +109,7 @@ function App() {
             element={<MentorProfile />}
           />
 
+          {/* Mentor Verification */}
           <Route
             path="/mentor-verification"
             element={<MentorVerification />}
@@ -109,13 +130,25 @@ function App() {
             element={<MentorRequests />}
           />
 
+          {/* Mentor Q&A */}
           <Route
             path="/mentor-qa"
             element={<MentorQA />}
           />
+
+          {/* Session Management */}
+          <Route
+            path="/mentor-availability"
+            element={<MentorAvailability />}
+          />
+
+          <Route
+            path="/mentor-sessions"
+            element={<MentorSessions />}
+          />
         </Route>
 
-        {/* Admin */}
+        {/* Admin Routes */}
         <Route
           element={
             <ProtectedRoute allowedRoles={["Admin"]} />

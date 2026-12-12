@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 
@@ -8,29 +9,25 @@ function MyRequests() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const fetchRequests = async () => {
-    try {
-      const response = await axiosClient.get(
-        "/mentorship-requests/my"
-      );
-
-      setRequests(response.data.requests || []);
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to load requests."
-      );
-    } finally {
+  const fetchRequests = useCallback(() =>
+    axiosClient.get("/mentorship-requests/my").then(({ data }) => {
+      setRequests(data.requests || []);
+      setError("");
+    }).catch(err => {
+      setError(err.response?.data?.message || "Unable to load requests. Please try again.");
+    }).finally(() => {
       setLoading(false);
-    }
-  };
+    }), []);
 
   useEffect(() => {
     fetchRequests();
-  }, []);
+
+  }, [fetchRequests]);
 
   const acceptSuggestion = async (request) => {
-    if (!request.suggestedMentor?._id) return;
+    if (!request.suggestedMentor?._id) {
+      return;
+    }
 
     setMessage("");
     setError("");
@@ -38,17 +35,22 @@ function MyRequests() {
     try {
       await axiosClient.post(
         "/mentorship-requests",
-    {
-      mentor: request.suggestedMentor._id,
-      reason: request.reason,
-      goalStatement: request.goalStatement
-    }
-  );
-      setMessage("New mentorship request sent to suggested mentor!");
+        {
+          mentor: request.suggestedMentor._id,
+          reason: request.reason,
+          goalStatement: request.goalStatement
+        }
+      );
+
+      setMessage(
+        "New mentorship request sent to suggested mentor!"
+      );
 
       await fetchRequests();
 
     } catch (err) {
+      console.error("Accept Suggestion Error:", err);
+
       setError(
         err.response?.data?.message ||
         "Unable to send new request."
@@ -57,7 +59,11 @@ function MyRequests() {
   };
 
   if (loading) {
-    return <p className="loading-message">Loading requests...</p>;
+    return (
+      <p className="loading-message">
+        Loading requests...
+      </p>
+    );
   }
 
   return (
@@ -65,14 +71,32 @@ function MyRequests() {
       <h1>My Mentorship Requests</h1>
 
       {message && (
-        <p style={{ color: "green" }}>{message}</p>
+        <p style={{ color: "green" }}>
+          {message}
+        </p>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <div>
+          <p className="error">{error}</p>
 
-      {requests.length === 0 ? (
-        <p>You have not sent any mentorship requests.</p>
-      ) : (
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => { setLoading(true); fetchRequests(); }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!error && requests.length === 0 && (
+        <p>
+          You have not sent any mentorship requests.
+        </p>
+      )}
+
+      {!error && requests.length > 0 && (
         requests.map((request) => (
           <div
             key={request._id}
@@ -88,15 +112,18 @@ function MyRequests() {
             </h3>
 
             <p>
-              <strong>Reason:</strong> {request.reason}
+              <strong>Reason:</strong>{" "}
+              {request.reason}
             </p>
 
             <p>
-              <strong>Goal:</strong> {request.goalStatement}
+              <strong>Goal:</strong>{" "}
+              {request.goalStatement}
             </p>
 
             <p>
-              <strong>Status:</strong> {request.status}
+              <strong>Status:</strong>{" "}
+              {request.status}
             </p>
 
             {request.status === "Suggested" &&
@@ -112,6 +139,8 @@ function MyRequests() {
                   </p>
 
                   <button
+                    type="button"
+                    className="btn btn-primary"
                     onClick={() => acceptSuggestion(request)}
                   >
                     Send Request to Suggested Mentor
@@ -120,17 +149,26 @@ function MyRequests() {
               )}
 
             <small>
-              Sent: {new Date(request.createdAt).toLocaleDateString()}
+              Sent:{" "}
+              {new Date(request.createdAt).toLocaleDateString()}
             </small>
+
+            {request.status === "Accepted" && (
+              <p><Link to="/book-session">Book a Session</Link></p>
+            )}
           </div>
         ))
       )}
 
-      <Link to="/find-mentor">Find Another Mentor</Link>
+      <p>
+        <Link to="/find-mentor">
+          Find Another Mentor
+        </Link>
+      </p>
 
-      <br />
-
-      <Link to="/dashboard">Back to Dashboard</Link>
+      <Link to="/dashboard">
+        Back to Dashboard
+      </Link>
     </div>
   );
 }
