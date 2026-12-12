@@ -11,6 +11,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
+import LandingPage from "./pages/LandingPage";
 import Dashboard from "./pages/Dashboard";
 import StudentProfile from "./pages/StudentProfile";
 import MentorProfile from "./pages/MentorProfile";
@@ -41,7 +42,7 @@ function App() {
         {/* Default Route */}
         <Route
           path="/"
-          element={<Navigate to="/register" replace />}
+          element={<LandingPage />}
         />
 
         {/* Public Routes */}
