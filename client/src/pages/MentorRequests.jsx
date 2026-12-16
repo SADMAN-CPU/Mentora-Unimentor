@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 
@@ -11,29 +11,30 @@ function MentorRequests() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const fetchData = async () => {
-    try {
-      const [requestResponse, mentorResponse] = await Promise.all([
-        axiosClient.get("/mentorship-requests/received"),
-        axiosClient.get("/mentorship-requests/mentors")
-      ]);
-
+  const fetchData = useCallback((signal) => {
+    return Promise.all([
+      axiosClient.get("/mentorship-requests/received", { signal }),
+      axiosClient.get("/mentorship-requests/mentors", { signal })
+    ]).then(([requestResponse, mentorResponse]) => {
+      if (signal?.aborted) return;
       setRequests(requestResponse.data.requests || []);
       setMentors(mentorResponse.data.mentors || []);
-
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       setError(
         err.response?.data?.message ||
         "Unable to load mentorship requests."
       );
-    } finally {
-      setLoading(false);
-    }
-  };
+    }).finally(() => {
+      if (!signal?.aborted) setLoading(false);
+    });
+  }, []);
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    const controller = new AbortController();
+    fetchData(controller.signal);
+    return () => controller.abort();
+  }, [fetchData]);
 
   const handleAction = async (id, action) => {
     setError("");

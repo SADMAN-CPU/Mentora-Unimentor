@@ -7,6 +7,9 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const hasRoadmaps = fs.existsSync(path.join(root, "server/routes/skillRoadmapRoutes.js"));
 const routeModules = {
   auth: "authRoutes",
+  mentor: "mentorRoutes",
+  verification: "verificationRoutes",
+  admin: "adminRoutes",
   "mentorship-requests": "mentorshipRequestRoutes",
   "anonymous-qa": "anonymousQuestionRoutes",
   availability: "availabilityRoutes",
@@ -17,7 +20,7 @@ const routeModules = {
 
 test("Integration: API mounts are unique, precede the fallback and match the Axios base URL", () => {
   const server = read("server/server.js");
-  assert.match(read("client/src/api/axiosClient.js"), /baseURL: "http:\/\/localhost:5050\/api"/);
+  assert.match(read("client/src/api/axiosClient.js"), /baseURL: import\.meta\.env\.VITE_API_URL \|\| "http:\/\/localhost:5050\/api"/);
   assert.match(server, /process\.env\.PORT \|\| 5050/);
   for (const [prefix, module] of Object.entries(routeModules)) {
     const mount = `app.use("/api/${prefix}", ${module});`;
@@ -37,16 +40,18 @@ test("Integration: frontend API calls match mounted backend methods and paths", 
       }
     }
   }
-  const pages = ["FindMentor", "MyRequests", "MentorRequests", "AnonymousQA", "MentorQA", "BookSession", "MySessions", "MentorSessions", "MentorAvailability", "StudentProfile"];
+  const pages = ["FindMentor", "MyRequests", "MentorRequests", "AnonymousQA", "MentorQA", "BookSession", "MySessions", "MentorSessions", "MentorAvailability", "StudentProfile", "MentorProfile", "AlumniJourneys", "MentorVerification", "AdminVerification", "Register"];
   if (hasRoadmaps) pages.push("MentorRoadmaps", "StudentRoadmap");
   let checked = 0;
-  for (const file of [...pages.map(name => `client/src/pages/${name}.jsx`), "client/src/components/NotificationBell.jsx"]) {
+  for (const file of [...pages.map(name => `client/src/pages/${name}.jsx`), "client/src/components/NotificationBell.jsx", "client/src/context/AuthProvider.jsx"]) {
     const source = read(file);
     const calls = /axiosClient\s*\.\s*(get|post|put|patch|delete)\s*\(\s*(["'`])([^"'`]+)\2/g;
     for (const [, method, , url] of source.matchAll(calls)) {
-      // MentorRequests selects accept/decline at runtime.
+      // Resolve the actual actions wired to each page's buttons.
+      const actions = [...source.matchAll(/(?:handleAction|review)\(\s*[^,]+,\s*"([^"]+)"\s*\)/g)].map(match => match[1]);
+      if (url.includes("${action}")) assert.ok(actions.length, `${file}: missing action coverage`);
       const urls = url.includes("${action}")
-        ? [url.replace("${action}", "accept"), url.replace("${action}", "decline")]
+        ? actions.map(action => url.replace("${action}", action))
         : [url];
       for (const candidate of urls) {
         const parts = candidate.replace(/\$\{[^}]+\}/g, ":id").split("?")[0].split("/");

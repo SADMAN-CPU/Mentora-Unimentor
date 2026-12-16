@@ -77,9 +77,13 @@ function Register() {
 
     try {
       // confirmPassword is for client-side checking only
-      const { confirmPassword, ...payload } = form;
-      payload.name = payload.name.trim();
-      payload.email = payload.email.trim().toLowerCase();
+      const payload = {
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+        role: form.role,
+        department: form.department
+      };
 
       const response = await axiosClient.post("/auth/register", payload);
 

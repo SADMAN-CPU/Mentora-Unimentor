@@ -19,7 +19,7 @@ const DOCUMENT_TYPES = {
 };
 
 function MentorVerification() {
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
 
   const fileInputRef = useRef(null);
 
@@ -36,7 +36,7 @@ function MentorVerification() {
     const fetchVerification = async () => {
       try {
         const { data } = await axiosClient.get(
-          "/verification/my-verification"
+          "/verification/me"
         );
 
         setVerification(data.verification);

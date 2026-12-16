@@ -35,7 +35,7 @@ const createMentorProfile = async (req, res) => {
       careerTrack = "",
       weeklyAvailability = [],
       careerJourney = []
-    } = req.body;
+    } = req.body || {};
 
     // Basic validation
     if (typeof department !== "string" || !department.trim()) {
@@ -201,7 +201,7 @@ const updateMentorProfile = async (req, res) => {
     const updates = {};
 
     for (const field of allowedFields) {
-      if (req.body[field] !== undefined) {
+      if (req.body?.[field] !== undefined) {
         updates[field] = req.body[field];
       }
     }

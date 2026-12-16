@@ -4,7 +4,7 @@ const jwt = require("jsonwebtoken");
 
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password, role, department } = req.body;
+    const { name, email, password, role, department } = req.body || {};
 
     if (!name || !email || !password || !role) {
       return res.status(400).json({
@@ -16,7 +16,9 @@ const registerUser = async (req, res) => {
       typeof name !== "string" ||
       typeof email !== "string" ||
       typeof password !== "string" ||
-      typeof role !== "string"
+      typeof role !== "string" ||
+      !name.trim() ||
+      (department !== undefined && typeof department !== "string")
     ) {
       return res.status(400).json({
         message: "Invalid input"
@@ -99,7 +101,7 @@ const registerUser = async (req, res) => {
 
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
     if (!email || !password) {
       return res.status(400).json({

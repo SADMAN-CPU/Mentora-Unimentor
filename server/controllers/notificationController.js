@@ -10,7 +10,8 @@ exports.getNotifications = async (req, res) => {
     })
       .populate({
         path: "booking",
-        select: "sessionDate startTime endTime status meetingLink"
+        // Meeting links are released through the session endpoint's time gate.
+        select: "sessionDate startTime endTime status"
       })
       .sort({
         createdAt: -1

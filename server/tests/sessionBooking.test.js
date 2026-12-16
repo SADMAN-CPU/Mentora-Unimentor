@@ -205,10 +205,14 @@ test("Sessions: cancellation requires a participant, persists status, releases s
   assert.equal((await invoke(sessions.cancelBooking, req)).statusCode, 404);
 });
 
-test("Sessions: notifications and mark-as-read enforce recipient ownership", async t => {
+test("Sessions: notifications preserve ownership and do not expose meeting links", async t => {
   t.mock.method(Notification, "find", filter => {
     assert.deepEqual(filter, { user: student._id });
-    return { populate: () => ({ sort: () => ({ limit: async () => [] }) }) };
+    return { populate: options => {
+      assert.equal(options.path, "booking");
+      assert.equal(options.select.split(/\s+/).includes("meetingLink"), false);
+      return { sort: () => ({ limit: async () => [] }) };
+    } };
   });
   t.mock.method(Notification, "countDocuments", async filter => { assert.deepEqual(filter, { user: student._id, isRead: false }); return 0; });
   assert.equal((await invoke(notifications.getNotifications, { user: student })).statusCode, 200);
